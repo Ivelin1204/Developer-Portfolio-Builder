@@ -75,6 +75,38 @@ const SKILL_SUGGESTIONS = [
 
 const AUTOCOMPLETE_SOURCES = { skill: SKILL_SUGGESTIONS };
 
+const THEMES = [
+  { id: 'indigo', name: 'Indigo', from: '#4f46e5', to: '#7c3aed' },
+  { id: 'emerald', name: 'Emerald', from: '#059669', to: '#10b981' },
+  { id: 'rose', name: 'Rose', from: '#e11d48', to: '#fb7185' },
+  { id: 'amber', name: 'Amber', from: '#d97706', to: '#f59e0b' },
+  { id: 'ocean', name: 'Ocean', from: '#0284c7', to: '#22d3ee' },
+  { id: 'sunset', name: 'Sunset', from: '#ea580c', to: '#ec4899' },
+  { id: 'slate', name: 'Slate', from: '#334155', to: '#64748b' },
+  { id: 'violet', name: 'Violet', from: '#7c3aed', to: '#d946ef' }
+];
+
+const FONT_OPTIONS = [
+  { id: 'system', label: 'System Default', family: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif' },
+  { id: 'poppins', label: 'Poppins', family: "'Poppins', sans-serif", googleFont: 'Poppins:wght@400;600;700' },
+  { id: 'merriweather', label: 'Merriweather', family: "'Merriweather', serif", googleFont: 'Merriweather:wght@400;700' },
+  { id: 'jetbrains', label: 'JetBrains Mono', family: "'JetBrains Mono', monospace", googleFont: 'JetBrains+Mono:wght@400;600' }
+];
+
+const SECTION_DEFS = [
+  { id: 'about', label: 'About' },
+  { id: 'skills', label: 'Skills' },
+  { id: 'projects', label: 'Projects' },
+  { id: 'experience', label: 'Experience' },
+  { id: 'education', label: 'Education' },
+  { id: 'contact', label: 'Contact' }
+];
+
+const MODE_PALETTES = {
+  light: { bg: '#f5f6f8', surface: '#ffffff', border: '#e2e4e9', text: '#1a1d23', textMuted: '#6b7280' },
+  dark: { bg: '#14161a', surface: '#1c1f26', border: '#2c303a', text: '#f0f1f3', textMuted: '#9aa0ab' }
+};
+
 function defaultState() {
   return {
     name: '', jobTitle: '', about: '',
@@ -83,7 +115,15 @@ function defaultState() {
     skills: [],
     projects: [],
     experience: [],
-    education: []
+    education: [],
+    design: {
+      theme: 'indigo',
+      mode: 'light',
+      accentColor: null,
+      layout: 'classic',
+      font: 'system',
+      sectionOrder: SECTION_DEFS.map((s) => s.id)
+    }
   };
 }
 
@@ -94,7 +134,9 @@ function loadState() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaultState();
     const parsed = JSON.parse(raw);
-    return { ...defaultState(), ...parsed };
+    const merged = { ...defaultState(), ...parsed };
+    merged.design = { ...defaultState().design, ...(parsed.design || {}) };
+    return merged;
   } catch {
     return defaultState();
   }
@@ -118,6 +160,26 @@ function safeUrl(url) {
   if (!trimmed) return '';
   if (/^https?:\/\//i.test(trimmed)) return trimmed;
   return 'https://' + trimmed;
+}
+
+function shade(hex, percent) {
+  const num = parseInt(hex.replace('#', ''), 16);
+  const clamp = (v) => Math.max(0, Math.min(255, v));
+  const r = clamp((num >> 16) + Math.round(2.55 * percent));
+  const g = clamp(((num >> 8) & 0xff) + Math.round(2.55 * percent));
+  const b = clamp((num & 0xff) + Math.round(2.55 * percent));
+  return '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('');
+}
+
+const loadedGoogleFonts = new Set();
+
+function ensureGoogleFontLoaded(font) {
+  if (!font.googleFont || loadedGoogleFonts.has(font.id)) return;
+  loadedGoogleFonts.add(font.id);
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = `https://fonts.googleapis.com/css2?family=${font.googleFont}&display=swap`;
+  document.head.appendChild(link);
 }
 
 /* ---------- Simple field binding ---------- */
@@ -441,6 +503,141 @@ function bindAvatar() {
   refresh();
 }
 
+/* ---------- Design controls ---------- */
+
+function renderThemeSwatches() {
+  const container = document.getElementById('themeSwatches');
+  container.innerHTML = THEMES.map((t) => `
+    <button type="button" class="theme-swatch${t.id === state.design.theme ? ' active' : ''}"
+      data-theme="${t.id}" title="${escapeHtml(t.name)}"
+      style="background:linear-gradient(135deg, ${t.from}, ${t.to})"></button>
+  `).join('');
+}
+
+function renderSectionOrderList() {
+  const container = document.getElementById('sectionOrderList');
+  const order = state.design.sectionOrder;
+  container.innerHTML = order.map((id, index) => {
+    const def = SECTION_DEFS.find((s) => s.id === id);
+    return `
+      <div class="section-order-row">
+        <span>${escapeHtml(def ? def.label : id)}</span>
+        <div class="section-order-controls">
+          <button type="button" data-move="up" data-index="${index}" ${index === 0 ? 'disabled' : ''} aria-label="Move up">▲</button>
+          <button type="button" data-move="down" data-index="${index}" ${index === order.length - 1 ? 'disabled' : ''} aria-label="Move down">▼</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function syncDesignControlsUI() {
+  const d = state.design;
+
+  document.querySelectorAll('#themeSwatches .theme-swatch').forEach((el) => {
+    el.classList.toggle('active', el.dataset.theme === d.theme);
+  });
+
+  document.querySelectorAll('#modeToggle .segmented-btn').forEach((el) => {
+    el.classList.toggle('active', el.dataset.mode === d.mode);
+  });
+
+  document.querySelectorAll('#layoutToggle .segmented-btn').forEach((el) => {
+    el.classList.toggle('active', el.dataset.layout === d.layout);
+  });
+
+  document.getElementById('fontSelect').value = d.font;
+
+  const theme = THEMES.find((t) => t.id === d.theme) || THEMES[0];
+  document.getElementById('accentColorPicker').value = d.accentColor || theme.from;
+}
+
+function bindDesignControls() {
+  renderThemeSwatches();
+  renderSectionOrderList();
+  syncDesignControlsUI();
+
+  document.getElementById('themeSwatches').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-theme]');
+    if (!btn) return;
+    state.design.theme = btn.dataset.theme;
+    state.design.accentColor = null;
+    saveState();
+    syncDesignControlsUI();
+    renderPreview();
+  });
+
+  document.getElementById('modeToggle').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-mode]');
+    if (!btn) return;
+    state.design.mode = btn.dataset.mode;
+    saveState();
+    syncDesignControlsUI();
+    renderPreview();
+  });
+
+  document.getElementById('layoutToggle').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-layout]');
+    if (!btn) return;
+    state.design.layout = btn.dataset.layout;
+    saveState();
+    syncDesignControlsUI();
+    renderPreview();
+  });
+
+  document.getElementById('accentColorPicker').addEventListener('input', (e) => {
+    state.design.accentColor = e.target.value;
+    saveState();
+    renderPreview();
+  });
+
+  document.getElementById('resetAccentBtn').addEventListener('click', () => {
+    state.design.accentColor = null;
+    saveState();
+    syncDesignControlsUI();
+    renderPreview();
+  });
+
+  document.getElementById('fontSelect').addEventListener('change', (e) => {
+    state.design.font = e.target.value;
+    saveState();
+    renderPreview();
+  });
+
+  document.getElementById('sectionOrderList').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-move]');
+    if (!btn) return;
+    const index = Number(btn.dataset.index);
+    const order = state.design.sectionOrder;
+    const swapWith = btn.dataset.move === 'up' ? index - 1 : index + 1;
+    if (swapWith < 0 || swapWith >= order.length) return;
+    [order[index], order[swapWith]] = [order[swapWith], order[index]];
+    saveState();
+    renderSectionOrderList();
+    renderPreview();
+  });
+}
+
+function applyPortfolioDesign(el) {
+  const d = state.design;
+  const theme = THEMES.find((t) => t.id === d.theme) || THEMES[0];
+  const accent = d.accentColor || theme.from;
+  const accent2 = d.accentColor ? shade(d.accentColor, -18) : theme.to;
+  const palette = MODE_PALETTES[d.mode] || MODE_PALETTES.light;
+  const font = FONT_OPTIONS.find((f) => f.id === d.font) || FONT_OPTIONS[0];
+
+  el.className = `portfolio layout-${d.layout}`;
+  el.style.setProperty('--p-accent', accent);
+  el.style.setProperty('--p-accent-2', accent2);
+  el.style.setProperty('--p-bg', palette.bg);
+  el.style.setProperty('--p-surface', palette.surface);
+  el.style.setProperty('--p-border', palette.border);
+  el.style.setProperty('--p-text', palette.text);
+  el.style.setProperty('--p-text-muted', palette.textMuted);
+  el.style.setProperty('--p-font', font.family);
+
+  ensureGoogleFontLoaded(font);
+}
+
 /* ---------- Clear all data ---------- */
 
 function bindClearData() {
@@ -452,6 +649,9 @@ function bindClearData() {
     document.getElementById('profilePicture').value = '';
     renderAllRepeatables();
     bindAvatarRefreshOnly();
+    renderThemeSwatches();
+    renderSectionOrderList();
+    syncDesignControlsUI();
     renderPreview();
   });
 }
@@ -474,6 +674,7 @@ function initials(name) {
 function renderPreview() {
   const s = state;
   const preview = document.getElementById('preview');
+  applyPortfolioDesign(preview);
 
   const filledSkills = s.skills.filter((x) => x.name.trim());
   const filledProjects = s.projects.filter((x) => x.title.trim());
@@ -493,69 +694,97 @@ function renderPreview() {
     ? `<img class="avatar-img" src="${s.avatar}" alt="${escapeHtml(s.name)}" />`
     : `<div class="avatar-placeholder-lg">${escapeHtml(initials(s.name || '?'))}</div>`;
 
-  const aboutHtml = s.about
-    ? `<div class="portfolio-section"><h3>About</h3><p>${escapeHtml(s.about).replace(/\n/g, '<br>')}</p></div>`
-    : '';
+  const sectionHtml = {
+    about: s.about
+      ? `<div class="portfolio-section"><h3>About</h3><p>${escapeHtml(s.about).replace(/\n/g, '<br>')}</p></div>`
+      : '',
 
-  const skillsHtml = filledSkills.length
-    ? `<div class="portfolio-section"><h3>Skills</h3><div class="skills-tags">${filledSkills.map((sk) => `<span class="skill-tag">${escapeHtml(sk.name)}</span>`).join('')}</div></div>`
-    : '';
+    skills: filledSkills.length
+      ? `<div class="portfolio-section"><h3>Skills</h3><div class="skills-tags">${filledSkills.map((sk) => `<span class="skill-tag">${escapeHtml(sk.name)}</span>`).join('')}</div></div>`
+      : '',
 
-  const projectsHtml = filledProjects.length
-    ? `<div class="portfolio-section"><h3>Projects</h3>${filledProjects.map((p) => `
-        <div class="card">
-          <div class="card-title-row">
-            <strong>${escapeHtml(p.title)}</strong>
-            ${p.link ? `<a href="${escapeHtml(safeUrl(p.link))}" target="_blank" rel="noopener noreferrer">View →</a>` : ''}
-          </div>
-          ${p.tech ? `<div class="card-meta">${escapeHtml(p.tech)}</div>` : ''}
-          ${p.description ? `<p>${escapeHtml(p.description)}</p>` : ''}
-        </div>`).join('')}</div>`
-    : '';
+    projects: filledProjects.length
+      ? `<div class="portfolio-section"><h3>Projects</h3>${filledProjects.map((p) => `
+          <div class="card">
+            <div class="card-title-row">
+              <strong>${escapeHtml(p.title)}</strong>
+              ${p.link ? `<a href="${escapeHtml(safeUrl(p.link))}" target="_blank" rel="noopener noreferrer">View →</a>` : ''}
+            </div>
+            ${p.tech ? `<div class="card-meta">${escapeHtml(p.tech)}</div>` : ''}
+            ${p.description ? `<p>${escapeHtml(p.description)}</p>` : ''}
+          </div>`).join('')}</div>`
+      : '',
 
-  const experienceHtml = filledExperience.length
-    ? `<div class="portfolio-section"><h3>Experience</h3>${filledExperience.map((x) => `
-        <div class="card">
-          <div class="card-title-row">
-            <strong>${escapeHtml(x.role)}${x.role && x.company ? ' · ' : ''}${escapeHtml(x.company)}</strong>
-            ${x.duration ? `<span class="card-meta">${escapeHtml(x.duration)}</span>` : ''}
-          </div>
-          ${x.description ? `<p>${escapeHtml(x.description)}</p>` : ''}
-        </div>`).join('')}</div>`
-    : '';
+    experience: filledExperience.length
+      ? `<div class="portfolio-section"><h3>Experience</h3>${filledExperience.map((x) => `
+          <div class="card">
+            <div class="card-title-row">
+              <strong>${escapeHtml(x.role)}${x.role && x.company ? ' · ' : ''}${escapeHtml(x.company)}</strong>
+              ${x.duration ? `<span class="card-meta">${escapeHtml(x.duration)}</span>` : ''}
+            </div>
+            ${x.description ? `<p>${escapeHtml(x.description)}</p>` : ''}
+          </div>`).join('')}</div>`
+      : '',
 
-  const educationHtml = filledEducation.length
-    ? `<div class="portfolio-section"><h3>Education</h3>${filledEducation.map((x) => `
-        <div class="card">
-          <div class="card-title-row">
-            <strong>${escapeHtml(x.school)}${x.school && x.degree ? ' · ' : ''}${escapeHtml(x.degree)}</strong>
-            ${x.duration ? `<span class="card-meta">${escapeHtml(x.duration)}</span>` : ''}
-          </div>
-        </div>`).join('')}</div>`
-    : '';
+    education: filledEducation.length
+      ? `<div class="portfolio-section"><h3>Education</h3>${filledEducation.map((x) => `
+          <div class="card">
+            <div class="card-title-row">
+              <strong>${escapeHtml(x.school)}${x.school && x.degree ? ' · ' : ''}${escapeHtml(x.degree)}</strong>
+              ${x.duration ? `<span class="card-meta">${escapeHtml(x.duration)}</span>` : ''}
+            </div>
+          </div>`).join('')}</div>`
+      : '',
 
-  const contactParts = [];
-  if (s.email) contactParts.push(`<a href="mailto:${escapeHtml(s.email)}">${escapeHtml(s.email)}</a>`);
-  if (s.phone) contactParts.push(`<span>${escapeHtml(s.phone)}</span>`);
-  if (s.location) contactParts.push(`<span>${escapeHtml(s.location)}</span>`);
-  if (s.github) contactParts.push(`<a href="${escapeHtml(safeUrl(s.github))}" target="_blank" rel="noopener noreferrer">GitHub</a>`);
-  if (s.linkedin) contactParts.push(`<a href="${escapeHtml(safeUrl(s.linkedin))}" target="_blank" rel="noopener noreferrer">LinkedIn</a>`);
-  const contactHtml = contactParts.length
-    ? `<div class="portfolio-section"><h3>Contact</h3><div class="portfolio-contact">${contactParts.join('')}</div></div>`
-    : '';
+    contact: (() => {
+      const parts = [];
+      if (s.email) parts.push(`<a href="mailto:${escapeHtml(s.email)}">${escapeHtml(s.email)}</a>`);
+      if (s.phone) parts.push(`<span>${escapeHtml(s.phone)}</span>`);
+      if (s.location) parts.push(`<span>${escapeHtml(s.location)}</span>`);
+      if (s.github) parts.push(`<a href="${escapeHtml(safeUrl(s.github))}" target="_blank" rel="noopener noreferrer">GitHub</a>`);
+      if (s.linkedin) parts.push(`<a href="${escapeHtml(safeUrl(s.linkedin))}" target="_blank" rel="noopener noreferrer">LinkedIn</a>`);
+      return parts.length
+        ? `<div class="portfolio-section"><h3>Contact</h3><div class="portfolio-contact">${parts.join('')}</div></div>`
+        : '';
+    })()
+  };
 
-  preview.innerHTML = `
-    <div class="portfolio-hero">
-      ${avatarHtml}
-      <div class="portfolio-hero-text">
-        <h2>${escapeHtml(s.name) || 'Your Name'}</h2>
-        ${s.jobTitle ? `<p class="job-title">${escapeHtml(s.jobTitle)}</p>` : ''}
+  const orderedIds = s.design.sectionOrder.filter((id) => sectionHtml[id]);
+
+  if (s.design.layout === 'sidebar') {
+    const sidebarContact = [];
+    if (s.email) sidebarContact.push(`<a href="mailto:${escapeHtml(s.email)}">${escapeHtml(s.email)}</a>`);
+    if (s.phone) sidebarContact.push(`<span>${escapeHtml(s.phone)}</span>`);
+    if (s.location) sidebarContact.push(`<span>${escapeHtml(s.location)}</span>`);
+    if (s.github) sidebarContact.push(`<a href="${escapeHtml(safeUrl(s.github))}" target="_blank" rel="noopener noreferrer">GitHub</a>`);
+    if (s.linkedin) sidebarContact.push(`<a href="${escapeHtml(safeUrl(s.linkedin))}" target="_blank" rel="noopener noreferrer">LinkedIn</a>`);
+
+    const mainSections = orderedIds.filter((id) => id !== 'contact').map((id) => sectionHtml[id]).join('');
+
+    preview.innerHTML = `
+      <div class="portfolio-sidebar-layout">
+        <aside class="portfolio-sidebar">
+          ${avatarHtml}
+          <h2>${escapeHtml(s.name) || 'Your Name'}</h2>
+          ${s.jobTitle ? `<p class="job-title">${escapeHtml(s.jobTitle)}</p>` : ''}
+          ${sidebarContact.length ? `<div class="sidebar-contact">${sidebarContact.join('')}</div>` : ''}
+        </aside>
+        <div class="portfolio-main">${mainSections}</div>
       </div>
-    </div>
-    <div class="portfolio-body">
-      ${aboutHtml}${skillsHtml}${projectsHtml}${experienceHtml}${educationHtml}${contactHtml}
-    </div>
-  `;
+    `;
+  } else {
+    const bodySections = orderedIds.map((id) => sectionHtml[id]).join('');
+    preview.innerHTML = `
+      <div class="portfolio-hero">
+        ${avatarHtml}
+        <div class="portfolio-hero-text">
+          <h2>${escapeHtml(s.name) || 'Your Name'}</h2>
+          ${s.jobTitle ? `<p class="job-title">${escapeHtml(s.jobTitle)}</p>` : ''}
+        </div>
+      </div>
+      <div class="portfolio-body">${bodySections}</div>
+    `;
+  }
 }
 
 /* ---------- Init ---------- */
@@ -567,6 +796,7 @@ function init() {
   bindRepeatableEvents();
   bindListAutocomplete();
   bindAvatar();
+  bindDesignControls();
   bindClearData();
   renderPreview();
 }

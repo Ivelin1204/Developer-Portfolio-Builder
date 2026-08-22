@@ -21,6 +21,55 @@
   <section class="pane form-pane" aria-label="Portfolio information form">
 
     <div class="field-group">
+      <h2>Design</h2>
+
+      <div class="field">
+        <span>Theme</span>
+        <div id="themeSwatches" class="theme-swatches"></div>
+      </div>
+
+      <div class="field">
+        <span>Mode</span>
+        <div class="segmented" id="modeToggle">
+          <button type="button" class="segmented-btn" data-mode="light">☀️ Light</button>
+          <button type="button" class="segmented-btn" data-mode="dark">🌙 Dark</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span>Accent color</span>
+        <div class="accent-row">
+          <input type="color" id="accentColorPicker" />
+          <button type="button" class="btn btn-ghost btn-small" id="resetAccentBtn">Reset to theme</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span>Layout</span>
+        <div class="segmented segmented-3" id="layoutToggle">
+          <button type="button" class="segmented-btn" data-layout="classic">Classic</button>
+          <button type="button" class="segmented-btn" data-layout="sidebar">Sidebar</button>
+          <button type="button" class="segmented-btn" data-layout="minimal">Minimal</button>
+        </div>
+      </div>
+
+      <label class="field">
+        <span>Font</span>
+        <select id="fontSelect">
+          <option value="system">System Default</option>
+          <option value="poppins">Poppins</option>
+          <option value="merriweather">Merriweather (Serif)</option>
+          <option value="jetbrains">JetBrains Mono</option>
+        </select>
+      </label>
+
+      <div class="field">
+        <span>Section order</span>
+        <div id="sectionOrderList" class="section-order-list"></div>
+      </div>
+    </div>
+
+    <div class="field-group">
       <h2>Profile</h2>
 
       <label class="avatar-upload">
