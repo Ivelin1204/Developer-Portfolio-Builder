@@ -1,0 +1,46 @@
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.intro > svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  /* a little taller than the screen so the curve's lowest point starts off-screen */
+  height: 110%;
+  fill: var(--ink);
+}
+
+.intro-brand {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 22px;
+  padding: 0 24px;
+  text-align: center;
+}
+
+/* the logo mark; its outer svg must not pick up the curtain's sizing */
+.intro .intro-mark { position: static; width: 64px; height: 64px; fill: none; overflow: visible; }
+
+.intro-name {
+  position: relative;
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: clamp(2rem, 7.5vw, 5.5rem);
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+}
+.intro-name-base { color: #2E2950; }
+.intro-name-fill {
+  position: absolute;
+  inset: 0;
+  color: #B3A6FF;
+}

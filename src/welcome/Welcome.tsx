@@ -9,7 +9,9 @@ import { STEPS } from '../steps/registry';
 import { usePortfolio, usePortfolioData } from '../store';
 import type { PortfolioData } from '../types';
 import { LangSwitch } from '../ui/LangSwitch';
+import { useIntro } from '../intro/Intro';
 import { Logo } from '../ui/Logo';
+import { SplitReveal } from '../ui/SplitReveal';
 
 type Persona = Dict['demo'][number];
 
@@ -30,7 +32,7 @@ function buildDemo(count: number, persona: Persona): PortfolioData {
   return d;
 }
 
-function DemoReel() {
+function DemoReel({ play }: { play: boolean }) {
   const reduce = useReducedMotion();
   const [count, setCount] = useState(reduce ? demoSteps.length : 0);
   const [who, setWho] = useState(0);
@@ -39,7 +41,7 @@ function DemoReel() {
   const persona = t.demo[who % t.demo.length];
 
   useEffect(() => {
-    if (reduce) return;
+    if (reduce || !play) return; // waits for the opening curtain to lift
     const done = count >= demoSteps.length;
     const t = setTimeout(() => {
       if (done) {
@@ -50,14 +52,20 @@ function DemoReel() {
       }
     }, done ? 2800 : count === 0 ? 600 : 950);
     return () => clearTimeout(t);
-  }, [count, reduce]);
+  }, [count, reduce, play]);
 
   return (
-    <div className="demo" aria-hidden="true">
+    <motion.div
+      className="demo"
+      aria-hidden="true"
+      initial={{ opacity: 0, y: 40, scale: 0.94 }}
+      animate={play ? { opacity: 1, y: 0, scale: 1 } : { opacity: 0, y: 40, scale: 0.94 }}
+      transition={{ type: 'spring', stiffness: 120, damping: 20, delay: 0.25 }}
+    >
       <div className="demo-screen">
         <Portfolio data={buildDemo(count, persona)} ghosts lang={lang} />
       </div>
-    </div>
+    </motion.div>
   );
 }
 
@@ -69,6 +77,13 @@ export function Welcome() {
   const saved = hasAnyContent(data);
   const first = firstName(data.profile.name);
   const t = useT().welcome;
+  // Everything below starts once the opening curtain begins to lift (at once on later visits).
+  const play = useIntro((s) => s.phase !== 'playing');
+  const rise = (delay: number) => ({
+    initial: { opacity: 0, y: 22 },
+    animate: play ? { opacity: 1, y: 0 } : { opacity: 0, y: 22 },
+    transition: { type: 'spring' as const, stiffness: 160, damping: 22, delay },
+  });
 
   const resume = () => (furthest >= STEPS.length - 1 ? setScreen('done') : goTo(furthest));
 
@@ -86,19 +101,16 @@ export function Welcome() {
 
       <main className="welcome-main">
         <div className="welcome-copy">
-          <motion.h1 className="welcome-title" style={{ '--title-chars': longestWord(t.title) } as CSSProperties}
-            initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }}
-            transition={{ type: 'spring', stiffness: 160, damping: 22 }}>
-            {t.title}
-          </motion.h1>
-          <motion.p className="welcome-lead"
-            initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
-            transition={{ type: 'spring', stiffness: 160, damping: 22, delay: 0.12 }}>
+          <SplitReveal
+            className="welcome-title"
+            style={{ '--title-chars': longestWord(t.title) } as CSSProperties}
+            text={t.title}
+            play={play}
+          />
+          <motion.p className="welcome-lead" {...rise(0.55)}>
             {t.lead}
           </motion.p>
-          <motion.div className="welcome-cta"
-            initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
-            transition={{ type: 'spring', stiffness: 160, damping: 22, delay: 0.22 }}>
+          <motion.div className="welcome-cta" {...rise(0.68)}>
             {saved ? (
               <>
                 <button type="button" className="btn btn-primary btn-big" onClick={resume}>
@@ -111,7 +123,7 @@ export function Welcome() {
             )}
           </motion.div>
         </div>
-        <DemoReel />
+        <DemoReel play={play} />
       </main>
     </motion.div>
   );

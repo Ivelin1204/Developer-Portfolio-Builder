@@ -6,6 +6,7 @@ import { Done } from './builder/Done';
 import { Stage } from './builder/Stage';
 import { CvModal, PrintRoot } from './cv/Cv';
 import { DICTS, useT } from './i18n';
+import { Intro } from './intro/Intro';
 import { usePortfolio } from './store';
 import { ConfirmHost, Toasts } from './ui/feedback';
 import { Welcome } from './welcome/Welcome';
@@ -53,6 +54,7 @@ export default function App() {
         {screen === 'welcome' ? <Welcome key="welcome" /> : <Builder key="builder" onOpenCv={() => setCvOpen(true)} />}
       </AnimatePresence>
       <CvModal open={cvOpen} onClose={() => setCvOpen(false)} />
+      <Intro />
       <PrintRoot />
       <ConfirmHost />
       <Toasts />

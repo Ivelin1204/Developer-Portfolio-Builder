@@ -17,6 +17,9 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   </head>
   <body>
+    <!-- Dark from the very first frame, before the app loads; the opening animation takes over from it -->
+    <div class="boot-curtain" style="position:fixed;inset:0;z-index:999;background:#17142A"></div>
+    <style>@media (prefers-reduced-motion: reduce) { .boot-curtain { display: none; } }</style>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
