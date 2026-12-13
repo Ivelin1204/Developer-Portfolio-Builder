@@ -2,6 +2,7 @@ export type TemplateId = 'bento' | 'editorial' | 'minimal';
 export type PaletteId = 'flame' | 'iris' | 'sun' | 'sky' | 'mint';
 export type FontId = 'syne' | 'outfit' | 'fraunces' | 'mono';
 export type Mode = 'light' | 'dark';
+export type Lang = 'en' | 'bg';
 
 export interface Profile {
   name: string;
@@ -44,6 +45,8 @@ export interface Design {
   palette: PaletteId;
   mode: Mode;
   font: FontId;
+  /** Language of the portfolio and CV labels; 'auto' follows the app language. */
+  lang: 'auto' | Lang;
 }
 
 export interface PortfolioData {

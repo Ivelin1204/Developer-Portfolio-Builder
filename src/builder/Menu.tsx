@@ -1,12 +1,14 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { Ellipsis, FileDown, FileUp, RotateCcw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useT } from '../i18n';
 import { exportFlow, importFlow, startOverFlow } from '../lib/actions';
 
 /** The "more" menu in the builder header: import, export and start over. */
 export function Menu() {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  const t = useT();
 
   useEffect(() => {
     if (!open) return;
@@ -21,7 +23,7 @@ export function Menu() {
 
   return (
     <div className="menu" ref={root}>
-      <button type="button" className="icon-btn" aria-haspopup="menu" aria-expanded={open} aria-label="More actions"
+      <button type="button" className="icon-btn" aria-haspopup="menu" aria-expanded={open} aria-label={t.menu.more}
         onClick={() => setOpen((v) => !v)}>
         <Ellipsis size={20} />
       </button>
@@ -30,9 +32,9 @@ export function Menu() {
           <motion.div role="menu" className="menu-pop"
             initial={{ opacity: 0, scale: 0.94, y: -6 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.96, y: -4 }}
             transition={{ type: 'spring', stiffness: 520, damping: 34 }}>
-            <button role="menuitem" type="button" onClick={run(importFlow)}><FileUp size={17} /> Import answers</button>
-            <button role="menuitem" type="button" onClick={run(exportFlow)}><FileDown size={17} /> Export answers</button>
-            <button role="menuitem" type="button" className="menu-danger" onClick={run(startOverFlow)}><RotateCcw size={17} /> Start over</button>
+            <button role="menuitem" type="button" onClick={run(importFlow)}><FileUp size={17} /> {t.menu.import}</button>
+            <button role="menuitem" type="button" onClick={run(exportFlow)}><FileDown size={17} /> {t.menu.export}</button>
+            <button role="menuitem" type="button" className="menu-danger" onClick={run(startOverFlow)}><RotateCcw size={17} /> {t.menu.startOver}</button>
           </motion.div>
         )}
       </AnimatePresence>

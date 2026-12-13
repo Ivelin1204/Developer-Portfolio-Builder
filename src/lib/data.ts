@@ -9,7 +9,7 @@ export const emptyProfile = (): Profile => ({
 });
 
 export const defaultDesign = (): Design => ({
-  template: 'bento', palette: 'flame', mode: 'light', font: 'syne',
+  template: 'bento', palette: 'flame', mode: 'light', font: 'syne', lang: 'auto',
 });
 
 export const emptyData = (): PortfolioData => ({
@@ -80,6 +80,7 @@ export function normalizeData(input: unknown): PortfolioData {
       palette: oneOf(d.palette, PALETTES.map((t) => t.id), base.palette),
       mode: oneOf(d.mode, ['light', 'dark'] as const, base.mode),
       font: oneOf(d.font, FONTS.map((t) => t.id), base.font),
+      lang: oneOf(d.lang, ['auto', 'en', 'bg'] as const, base.lang),
     },
   };
 }

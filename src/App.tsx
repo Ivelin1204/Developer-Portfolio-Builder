@@ -5,6 +5,7 @@ import { Conversation } from './builder/Conversation';
 import { Done } from './builder/Done';
 import { Stage } from './builder/Stage';
 import { CvModal, PrintRoot } from './cv/Cv';
+import { DICTS, useT } from './i18n';
 import { usePortfolio } from './store';
 import { ConfirmHost, Toasts } from './ui/feedback';
 import { Welcome } from './welcome/Welcome';
@@ -12,6 +13,7 @@ import { Welcome } from './welcome/Welcome';
 function Builder({ onOpenCv }: { onOpenCv: () => void }) {
   const screen = usePortfolio((s) => s.screen);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const t = useT();
 
   // Keep the page behind the mobile preview from scrolling.
   useEffect(() => {
@@ -28,7 +30,7 @@ function Builder({ onOpenCv }: { onOpenCv: () => void }) {
         <Stage onClose={() => setPreviewOpen(false)} />
       </div>
       <button type="button" className="preview-fab" onClick={() => setPreviewOpen(true)}>
-        <Eye size={18} /> Preview
+        <Eye size={18} /> {t.common.preview}
       </button>
     </motion.div>
   );
@@ -36,7 +38,14 @@ function Builder({ onOpenCv }: { onOpenCv: () => void }) {
 
 export default function App() {
   const screen = usePortfolio((s) => s.screen);
+  const lang = usePortfolio((s) => s.lang);
   const [cvOpen, setCvOpen] = useState(false);
+
+  // Keeps the page language and title in step with the switch (screen readers, translation tools, tab title).
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.title = DICTS[lang].meta.title;
+  }, [lang]);
 
   return (
     <MotionConfig reducedMotion="user">

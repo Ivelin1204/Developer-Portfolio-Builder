@@ -1,26 +1,28 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { ImagePlus, Moon, Plus, Sun, Trash2, X } from 'lucide-react';
 import { useMemo, useRef, useState, type FC, type KeyboardEvent } from 'react';
-import { FONTS, PALETTES, ROLE_SUGGESTIONS, SKILL_SUGGESTIONS, TEMPLATES } from '../data/options';
+import { FONTS, PALETTES, SKILL_SUGGESTIONS, TEMPLATES } from '../data/options';
+import { LANGS, useT, usePortfolioLang, type Dict } from '../i18n';
+import { errorText } from '../lib/actions';
 import { emptyEducation, emptyExperience, emptyProject, firstName } from '../lib/data';
 import { resizeImage } from '../lib/files';
 import { usePortfolio } from '../store';
 import type { ListKey, PortfolioData } from '../types';
 import { toast } from '../ui/feedback';
 import { Area, Field } from '../ui/fields';
-import { STEPS, type StepId } from './registry';
+import type { StepId } from './registry';
 
 export interface StepBodyProps { onSubmit: () => void }
 
 export interface StepDef {
   id: StepId;
-  label: string;
-  question: (d: PortfolioData) => string;
-  helper?: string;
-  summary: (d: PortfolioData) => string | null;
+  label: (t: Dict) => string;
+  question: (d: PortfolioData, t: Dict) => string;
+  helper?: (t: Dict) => string;
+  summary: (d: PortfolioData, t: Dict) => string | null;
   isComplete: (d: PortfolioData) => boolean;
   optional: boolean;
-  skipLabel?: string;
+  skipLabel?: (t: Dict) => string;
   Body: FC<StepBodyProps>;
 }
 
@@ -31,11 +33,11 @@ const submitOnEnter = (onSubmit: () => void) => (e: KeyboardEvent<HTMLInputEleme
   }
 };
 
-const listSummary = (items: string[], noun: string) => {
+const listSummary = (items: string[], t: Dict) => {
   const named = items.filter(Boolean);
   if (named.length === 0) return null;
   const head = named.slice(0, 2).join(', ');
-  return named.length > 2 ? `${head} and ${named.length - 2} more` : head || `${named.length} ${noun}`;
+  return named.length > 2 ? t.list.more(head, named.length - 2) : head;
 };
 
 /* ---------- Name ---------- */
@@ -43,11 +45,11 @@ const listSummary = (items: string[], noun: string) => {
 function NameStep({ onSubmit }: StepBodyProps) {
   const name = usePortfolio((s) => s.profile.name);
   const setProfile = usePortfolio((s) => s.setProfile);
+  const t = useT();
   return (
     <Field
       big
-      label="Your full name"
-      placeholder="Jane Doe"
+      {...t.steps.name.field}
       autoComplete="name"
       autoFocus
       value={name}
@@ -62,19 +64,19 @@ function NameStep({ onSubmit }: StepBodyProps) {
 function RoleStep({ onSubmit }: StepBodyProps) {
   const role = usePortfolio((s) => s.profile.role);
   const setProfile = usePortfolio((s) => s.setProfile);
+  const t = useT();
   const input = useRef<HTMLInputElement>(null);
   const matches = useMemo(() => {
     const q = role.trim().toLowerCase();
-    const list = q ? ROLE_SUGGESTIONS.filter((r) => r.toLowerCase().includes(q) && r !== role) : ROLE_SUGGESTIONS;
+    const list = q ? t.roles.filter((r) => r.toLowerCase().includes(q) && r !== role) : t.roles;
     return list.slice(0, 10);
-  }, [role]);
+  }, [role, t]);
 
   return (
     <>
       <Field
         big
-        label="Your role or job title"
-        placeholder="Full-Stack Developer"
+        {...t.steps.role.field}
         autoFocus
         inputRef={input}
         value={role}
@@ -82,7 +84,7 @@ function RoleStep({ onSubmit }: StepBodyProps) {
         onKeyDown={submitOnEnter(onSubmit)}
       />
       {/* Focus returns to the field so Enter continues right after picking */}
-      <Chips items={matches} onPick={(r) => { setProfile({ role: r }); input.current?.focus(); }} label="Suggested roles" />
+      <Chips items={matches} onPick={(r) => { setProfile({ role: r }); input.current?.focus(); }} label={t.steps.role.suggestions} />
     </>
   );
 }
@@ -94,34 +96,34 @@ function AboutStep() {
   const avatar = usePortfolio((s) => s.profile.avatar);
   const name = usePortfolio((s) => s.profile.name);
   const setProfile = usePortfolio((s) => s.setProfile);
+  const t = useT().steps.about;
 
   const upload = async (file: File | undefined) => {
     if (!file) return;
     try {
       setProfile({ avatar: await resizeImage(file) });
     } catch (err) {
-      toast((err as Error).message, 'error');
+      toast(errorText(err), 'error');
     }
   };
 
   return (
     <div className="about-step">
       <div className="photo-picker">
-        <label className="photo-drop" aria-label={avatar ? 'Change photo' : 'Add a photo'}>
+        <label className="photo-drop" aria-label={avatar ? t.changePhoto : t.addPhoto}>
           {avatar ? <img src={avatar} alt={name} /> : <ImagePlus size={26} strokeWidth={1.8} />}
           <input type="file" accept="image/*" hidden onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ''; }} />
         </label>
         <div className="photo-text">
-          <strong>{avatar ? 'Looking sharp' : 'Add a photo'}</strong>
-          <span>{avatar ? 'Click the photo to change it.' : 'Optional. A clear headshot works best.'}</span>
+          <strong>{avatar ? t.photoDone : t.addPhoto}</strong>
+          <span>{avatar ? t.changePhotoHint : t.addPhotoHint}</span>
           {avatar && (
-            <button type="button" className="link-btn" onClick={() => setProfile({ avatar: null })}>Remove photo</button>
+            <button type="button" className="link-btn" onClick={() => setProfile({ avatar: null })}>{t.removePhoto}</button>
           )}
         </div>
       </div>
       <Area
-        label="A short bio"
-        placeholder="I build fast, accessible web apps and care about the details people notice."
+        {...t.bio}
         soft={320}
         autoFocus
         value={about}
@@ -136,6 +138,7 @@ function AboutStep() {
 function SkillsStep() {
   const skills = usePortfolio((s) => s.skills);
   const setSkills = usePortfolio((s) => s.setSkills);
+  const t = useT().steps.skills;
   const [draft, setDraft] = useState('');
   const input = useRef<HTMLInputElement>(null);
 
@@ -161,8 +164,7 @@ function SkillsStep() {
   return (
     <>
       <Field
-        label="Add a skill"
-        placeholder="Type and press Enter"
+        {...t.field}
         autoFocus
         inputRef={input}
         value={draft}
@@ -177,7 +179,7 @@ function SkillsStep() {
         }}
       />
       {skills.length > 0 && (
-        <div className="chips chips-picked" aria-label="Your skills">
+        <div className="chips chips-picked" aria-label={t.yours}>
           <AnimatePresence initial={false}>
             {skills.map((s) => (
               <motion.button
@@ -190,7 +192,7 @@ function SkillsStep() {
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.6 }}
                 transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-                aria-label={`Remove ${s}`}
+                aria-label={t.remove(s)}
               >
                 {s} <X size={14} strokeWidth={2.5} />
               </motion.button>
@@ -198,59 +200,49 @@ function SkillsStep() {
           </AnimatePresence>
         </div>
       )}
-      <Chips items={suggestions} onPick={(s) => { add(s); input.current?.focus(); }} label="Popular skills" plus />
+      <Chips items={suggestions} onPick={(s) => { add(s); input.current?.focus(); }} label={t.popular} plus />
     </>
   );
 }
 
 /* ---------- Lists: projects, experience, education ---------- */
 
+type ListName = 'projects' | 'experience' | 'education';
+type Item = Record<string, string> & { id: string };
+
 interface ListConfig {
   key: ListKey;
-  noun: string;
-  addLabel: string;
   create: () => PortfolioData[ListKey][number];
-  title: (item: Record<string, string>) => string;
-  fields: { key: string; label: string; placeholder: string; area?: boolean; wide?: boolean }[];
+  title: (item: Item, t: Dict) => string;
+  fields: { key: string; area?: boolean; wide?: boolean }[];
 }
 
-const LISTS: Record<'projects' | 'experience' | 'education', ListConfig> = {
+const LISTS: Record<ListName, ListConfig> = {
   projects: {
-    key: 'projects', noun: 'project', addLabel: 'Add a project', create: emptyProject,
-    title: (x) => x.title || 'New project',
-    fields: [
-      { key: 'title', label: 'Name', placeholder: 'Task Manager' },
-      { key: 'link', label: 'Link', placeholder: 'github.com/you/project' },
-      { key: 'tech', label: 'Built with', placeholder: 'React, TypeScript, Supabase', wide: true },
-      { key: 'description', label: 'What it does', placeholder: 'A shared task board with drag and drop and due dates.', area: true },
-    ],
+    key: 'projects', create: emptyProject,
+    title: (x, t) => x.title || t.steps.projects.fresh,
+    fields: [{ key: 'title' }, { key: 'link' }, { key: 'tech', wide: true }, { key: 'description', area: true }],
   },
   experience: {
-    key: 'experience', noun: 'job', addLabel: 'Add a job', create: emptyExperience,
-    title: (x) => [x.role, x.company].filter(Boolean).join(' at ') || 'New job',
-    fields: [
-      { key: 'role', label: 'Role', placeholder: 'Frontend Developer' },
-      { key: 'company', label: 'Company', placeholder: 'Acme Inc.' },
-      { key: 'period', label: 'When', placeholder: '2023 – now', wide: true },
-      { key: 'description', label: 'What you did', placeholder: 'Built the customer dashboard and the design system.', area: true },
-    ],
+    key: 'experience', create: emptyExperience,
+    title: (x, t) => t.steps.experience.at(x.role, x.company) || t.steps.experience.fresh,
+    fields: [{ key: 'role' }, { key: 'company' }, { key: 'period', wide: true }, { key: 'description', area: true }],
   },
   education: {
-    key: 'education', noun: 'school', addLabel: 'Add a school or course', create: emptyEducation,
-    title: (x) => x.school || 'New school',
-    fields: [
-      { key: 'school', label: 'School or course', placeholder: 'Sofia University' },
-      { key: 'degree', label: 'Degree', placeholder: 'B.Sc. Computer Science' },
-      { key: 'period', label: 'When', placeholder: '2019 – 2023', wide: true },
-    ],
+    key: 'education', create: emptyEducation,
+    title: (x, t) => x.school || t.steps.education.fresh,
+    fields: [{ key: 'school' }, { key: 'degree' }, { key: 'period', wide: true }],
   },
 };
 
-function ListStep({ config }: { config: ListConfig }) {
-  const items = usePortfolio((s) => s[config.key]) as unknown as (Record<string, string> & { id: string })[];
+function ListStep({ name }: { name: ListName }) {
+  const config = LISTS[name];
+  const items = usePortfolio((s) => s[config.key]) as unknown as Item[];
   const addItem = usePortfolio((s) => s.addItem);
   const updateItem = usePortfolio((s) => s.updateItem);
   const removeItem = usePortfolio((s) => s.removeItem);
+  const t = useT();
+  const copy = t.steps[name];
   const [focusId, setFocusId] = useState<string | null>(null);
 
   const add = () => {
@@ -272,34 +264,35 @@ function ListStep({ config }: { config: ListConfig }) {
             exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.15 } }}
             transition={{ type: 'spring', stiffness: 420, damping: 34 }}
           >
-            <legend className="item-card-title">{config.title(item)}</legend>
+            <legend className="item-card-title">{config.title(item, t)}</legend>
             <button
               type="button"
               className="icon-btn item-remove"
               onClick={() => removeItem(config.key, item.id)}
-              aria-label={`Remove ${config.title(item)}`}
+              aria-label={t.steps.skills.remove(config.title(item, t))}
             >
               <Trash2 size={16} />
             </button>
             <div className="item-grid">
-              {config.fields.map((f, i) =>
-                f.area ? (
+              {config.fields.map((f, i) => {
+                const text = copy.fields[f.key];
+                const onValue = (v: string) => updateItem(config.key, item.id, { [f.key]: v });
+                return f.area ? (
                   <div key={f.key} className="span-2">
-                    <Area label={f.label} placeholder={f.placeholder} value={item[f.key] ?? ''}
-                      onValue={(v) => updateItem(config.key, item.id, { [f.key]: v })} />
+                    <Area {...text} value={item[f.key] ?? ''} onValue={onValue} />
                   </div>
                 ) : (
-                  <Field key={f.key} className={f.wide ? 'span-2' : ''} label={f.label} placeholder={f.placeholder}
+                  <Field key={f.key} className={f.wide ? 'span-2' : ''} {...text}
                     autoFocus={i === 0 && focusId === item.id}
-                    value={item[f.key] ?? ''} onValue={(v) => updateItem(config.key, item.id, { [f.key]: v })} />
-                ),
-              )}
+                    value={item[f.key] ?? ''} onValue={onValue} />
+                );
+              })}
             </div>
           </motion.fieldset>
         ))}
       </AnimatePresence>
       <motion.button layout type="button" className={`add-btn ${items.length ? '' : 'add-btn-first'}`} onClick={add}>
-        <Plus size={18} strokeWidth={2.5} /> {config.addLabel}
+        <Plus size={18} strokeWidth={2.5} /> {copy.add}
       </motion.button>
     </div>
   );
@@ -310,16 +303,15 @@ function ListStep({ config }: { config: ListConfig }) {
 function ContactStep() {
   const p = usePortfolio((s) => s.profile);
   const setProfile = usePortfolio((s) => s.setProfile);
+  const t = useT().steps.contact;
   return (
     <div className="item-grid">
-      <Field label="Email" type="email" placeholder="jane@example.com" autoComplete="email" autoFocus
-        value={p.email} onValue={(v) => setProfile({ email: v })} />
-      <Field label="City" placeholder="Sofia, Bulgaria" value={p.location} onValue={(v) => setProfile({ location: v })} />
-      <Field label="GitHub" placeholder="github.com/janedoe" value={p.github} onValue={(v) => setProfile({ github: v })} />
-      <Field label="LinkedIn" placeholder="linkedin.com/in/janedoe" value={p.linkedin} onValue={(v) => setProfile({ linkedin: v })} />
-      <Field label="Website" placeholder="janedoe.dev" value={p.website} onValue={(v) => setProfile({ website: v })} />
-      <Field label="Phone" type="tel" placeholder="+359 88 123 4567" autoComplete="tel"
-        value={p.phone} onValue={(v) => setProfile({ phone: v })} />
+      <Field {...t.email} type="email" autoComplete="email" autoFocus value={p.email} onValue={(v) => setProfile({ email: v })} />
+      <Field {...t.city} value={p.location} onValue={(v) => setProfile({ location: v })} />
+      <Field {...t.github} value={p.github} onValue={(v) => setProfile({ github: v })} />
+      <Field {...t.linkedin} value={p.linkedin} onValue={(v) => setProfile({ linkedin: v })} />
+      <Field {...t.website} value={p.website} onValue={(v) => setProfile({ website: v })} />
+      <Field {...t.phone} type="tel" autoComplete="tel" value={p.phone} onValue={(v) => setProfile({ phone: v })} />
     </div>
   );
 }
@@ -329,52 +321,66 @@ function ContactStep() {
 function StyleStep() {
   const design = usePortfolio((s) => s.design);
   const setDesign = usePortfolio((s) => s.setDesign);
+  const portfolioLang = usePortfolioLang();
+  const t = useT();
+  const copy = t.steps.style;
   return (
     <div className="style-step">
-      <div className="style-group" role="radiogroup" aria-label="Template">
-        <span className="field-label">Template</span>
+      <div className="style-group" role="radiogroup" aria-label={copy.template}>
+        <span className="field-label">{copy.template}</span>
         <div className="template-cards">
-          {TEMPLATES.map((t) => (
-            <button key={t.id} type="button" role="radio" aria-checked={design.template === t.id}
-              className={`template-card ${design.template === t.id ? 'is-on' : ''}`}
-              onClick={() => setDesign({ template: t.id })}>
-              <span className={`thumb thumb-${t.id}`} aria-hidden="true"><i /><i /><i /><i /></span>
-              <strong>{t.name}</strong>
-              <span>{t.blurb}</span>
+          {TEMPLATES.map(({ id }) => (
+            <button key={id} type="button" role="radio" aria-checked={design.template === id}
+              className={`template-card ${design.template === id ? 'is-on' : ''}`}
+              onClick={() => setDesign({ template: id })}>
+              <span className={`thumb thumb-${id}`} aria-hidden="true"><i /><i /><i /><i /></span>
+              <strong>{t.templates[id].name}</strong>
+              <span>{t.templates[id].blurb}</span>
             </button>
           ))}
         </div>
       </div>
 
       <div className="style-row">
-        <div className="style-group" role="radiogroup" aria-label="Colour">
-          <span className="field-label">Colour</span>
+        <div className="style-group" role="radiogroup" aria-label={copy.colour}>
+          <span className="field-label">{copy.colour}</span>
           <div className="swatches">
             {PALETTES.map((p) => (
               <button key={p.id} type="button" role="radio" aria-checked={design.palette === p.id}
-                aria-label={p.name} title={p.name}
+                aria-label={t.palettes[p.id]} title={t.palettes[p.id]}
                 className={`swatch ${design.palette === p.id ? 'is-on' : ''}`}
                 style={{ background: p.accent }} onClick={() => setDesign({ palette: p.id })} />
             ))}
           </div>
         </div>
-        <div className="style-group" role="radiogroup" aria-label="Mode">
-          <span className="field-label">Mode</span>
+        <div className="style-group" role="radiogroup" aria-label={copy.mode}>
+          <span className="field-label">{copy.mode}</span>
           <div className="segmented">
             <button type="button" role="radio" aria-checked={design.mode === 'light'}
               className={design.mode === 'light' ? 'is-on' : ''} onClick={() => setDesign({ mode: 'light' })}>
-              <Sun size={16} /> Light
+              <Sun size={16} /> {t.modes.light}
             </button>
             <button type="button" role="radio" aria-checked={design.mode === 'dark'}
               className={design.mode === 'dark' ? 'is-on' : ''} onClick={() => setDesign({ mode: 'dark' })}>
-              <Moon size={16} /> Dark
+              <Moon size={16} /> {t.modes.dark}
             </button>
+          </div>
+        </div>
+        <div className="style-group" role="radiogroup" aria-label={copy.portfolioLang}>
+          <span className="field-label">{copy.portfolioLang}</span>
+          <div className="segmented">
+            {LANGS.map((l) => (
+              <button key={l.id} type="button" role="radio" aria-checked={portfolioLang === l.id} lang={l.id}
+                className={portfolioLang === l.id ? 'is-on' : ''} onClick={() => setDesign({ lang: l.id })}>
+                {l.name}
+              </button>
+            ))}
           </div>
         </div>
       </div>
 
-      <div className="style-group" role="radiogroup" aria-label="Font">
-        <span className="field-label">Font</span>
+      <div className="style-group" role="radiogroup" aria-label={copy.font}>
+        <span className="field-label">{copy.font}</span>
         <div className="font-cards">
           {FONTS.map((f) => (
             <button key={f.id} type="button" role="radio" aria-checked={design.font === f.id}
@@ -407,74 +413,86 @@ function Chips({ items, onPick, label, plus }: { items: string[]; onPick: (v: st
 
 /* ---------- Registry ---------- */
 
-const label = (id: StepId) => STEPS.find((s) => s.id === id)!.label;
+const ProjectsStep = () => <ListStep name="projects" />;
+const ExperienceStep = () => <ListStep name="experience" />;
+const EducationStep = () => <ListStep name="education" />;
 
 export const STEP_DEFS: StepDef[] = [
   {
-    id: 'name', label: label('name'), optional: false,
-    question: () => "Hi there. What's your name?",
+    id: 'name', optional: false,
+    label: (t) => t.steps.name.label,
+    question: (_, t) => t.steps.name.question,
     summary: (d) => d.profile.name.trim() || null,
     isComplete: (d) => d.profile.name.trim().length > 0,
     Body: NameStep,
   },
   {
-    id: 'role', label: label('role'), optional: false,
-    question: (d) => (firstName(d.profile.name) ? `Nice to meet you, ${firstName(d.profile.name)}. What do you do?` : 'What do you do?'),
+    id: 'role', optional: false,
+    label: (t) => t.steps.role.label,
+    question: (d, t) => t.steps.role.question(firstName(d.profile.name)),
     summary: (d) => d.profile.role.trim() || null,
     isComplete: (d) => d.profile.role.trim().length > 0,
     Body: RoleStep,
   },
   {
-    id: 'about', label: label('about'), optional: true,
-    question: () => 'Tell people what you are about.',
-    helper: 'Two or three sentences on what you build and what you care about.',
-    summary: (d) => {
-      const t = d.profile.about.trim();
-      if (!t) return d.profile.avatar ? 'Added a photo' : null;
-      return t.length > 90 ? `${t.slice(0, 90).trimEnd()}…` : t;
+    id: 'about', optional: true,
+    label: (t) => t.steps.about.label,
+    question: (_, t) => t.steps.about.question,
+    helper: (t) => t.steps.about.helper,
+    summary: (d, t) => {
+      const text = d.profile.about.trim();
+      if (!text) return d.profile.avatar ? t.steps.about.addedPhoto : null;
+      return text.length > 90 ? `${text.slice(0, 90).trimEnd()}…` : text;
     },
     isComplete: (d) => Boolean(d.profile.about.trim() || d.profile.avatar),
     Body: AboutStep,
   },
   {
-    id: 'skills', label: label('skills'), optional: true,
-    question: () => 'Which tools do you work with?',
-    helper: 'Pick from the list or type your own.',
-    summary: (d) => (d.skills.length ? listSummary(d.skills, 'skills') : null),
+    id: 'skills', optional: true,
+    label: (t) => t.steps.skills.label,
+    question: (_, t) => t.steps.skills.question,
+    helper: (t) => t.steps.skills.helper,
+    summary: (d, t) => listSummary(d.skills, t),
     isComplete: (d) => d.skills.length > 0,
     Body: SkillsStep,
   },
   {
-    id: 'projects', label: label('projects'), optional: true,
-    question: () => 'Show off a few things you built.',
-    helper: 'Two or three strong projects beat ten small ones.',
-    summary: (d) => listSummary(d.projects.map((p) => p.title.trim()), 'projects'),
+    id: 'projects', optional: true,
+    label: (t) => t.steps.projects.label,
+    question: (_, t) => t.steps.projects.question,
+    helper: (t) => t.steps.projects.helper,
+    summary: (d, t) => listSummary(d.projects.map((p) => p.title.trim()), t),
     isComplete: (d) => d.projects.some((p) => p.title.trim()),
-    Body: () => <ListStep config={LISTS.projects} />,
+    Body: ProjectsStep,
   },
   {
-    id: 'experience', label: label('experience'), optional: true, skipLabel: "I'm just starting out",
-    question: () => 'Where have you worked?',
-    helper: 'Jobs, internships and freelance work all count.',
-    summary: (d) => listSummary(d.experience.map((x) => x.company.trim() || x.role.trim()), 'jobs'),
+    id: 'experience', optional: true,
+    label: (t) => t.steps.experience.label,
+    skipLabel: (t) => t.steps.experience.skip,
+    question: (_, t) => t.steps.experience.question,
+    helper: (t) => t.steps.experience.helper,
+    summary: (d, t) => listSummary(d.experience.map((x) => x.company.trim() || x.role.trim()), t),
     isComplete: (d) => d.experience.some((x) => x.role.trim() || x.company.trim()),
-    Body: () => <ListStep config={LISTS.experience} />,
+    Body: ExperienceStep,
   },
   {
-    id: 'education', label: label('education'), optional: true,
-    question: () => 'Where did you study?',
-    helper: 'Schools, universities, bootcamps or online courses.',
-    summary: (d) => listSummary(d.education.map((x) => x.school.trim()), 'schools'),
+    id: 'education', optional: true,
+    label: (t) => t.steps.education.label,
+    question: (_, t) => t.steps.education.question,
+    helper: (t) => t.steps.education.helper,
+    summary: (d, t) => listSummary(d.education.map((x) => x.school.trim()), t),
     isComplete: (d) => d.education.some((x) => x.school.trim() || x.degree.trim()),
-    Body: () => <ListStep config={LISTS.education} />,
+    Body: EducationStep,
   },
   {
-    id: 'contact', label: label('contact'), optional: true,
-    question: () => 'How can people reach you?',
-    helper: 'Fill in only what you want to be public.',
-    summary: (d) => {
+    id: 'contact', optional: true,
+    label: (t) => t.steps.contact.label,
+    question: (_, t) => t.steps.contact.question,
+    helper: (t) => t.steps.contact.helper,
+    summary: (d, t) => {
       const p = d.profile;
-      const parts = [p.email, p.github && 'GitHub', p.linkedin && 'LinkedIn', p.website && 'website', p.phone && 'phone']
+      const c = t.steps.contact;
+      const parts = [p.email, p.github && 'GitHub', p.linkedin && 'LinkedIn', p.website && c.websiteWord, p.phone && c.phoneWord]
         .filter(Boolean) as string[];
       return parts.length ? parts.join(', ') : null;
     },
@@ -482,14 +500,11 @@ export const STEP_DEFS: StepDef[] = [
     Body: ContactStep,
   },
   {
-    id: 'style', label: label('style'), optional: false,
-    question: () => 'Last one. Pick a look.',
-    helper: 'You can change this any time.',
-    summary: (d) => {
-      const t = TEMPLATES.find((x) => x.id === d.design.template)?.name;
-      const p = PALETTES.find((x) => x.id === d.design.palette)?.name;
-      return `${t}, ${p}, ${d.design.mode}`;
-    },
+    id: 'style', optional: false,
+    label: (t) => t.steps.style.label,
+    question: (_, t) => t.steps.style.question,
+    helper: (t) => t.steps.style.helper,
+    summary: (d, t) => `${t.templates[d.design.template].name}, ${t.palettes[d.design.palette]}, ${t.modes[d.design.mode].toLowerCase()}`,
     isComplete: () => true,
     Body: StyleStep,
   },

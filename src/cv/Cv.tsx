@@ -6,14 +6,16 @@ import { fontById, paletteById } from '../data/options';
 import { prettyUrl } from '../lib/data';
 import { ensureFont } from '../lib/fonts';
 import { usePortfolio, usePortfolioData } from '../store';
-import type { PortfolioData } from '../types';
+import { DICTS, usePortfolioLang, useT } from '../i18n';
+import type { Lang, PortfolioData } from '../types';
 import './cv.css';
 
 /** A4 at 96 dpi */
 export const A4 = { w: 794, h: 1123 };
 
-export function CvDocument({ data }: { data: PortfolioData }) {
+export function CvDocument({ data, lang }: { data: PortfolioData; lang: Lang }) {
   const { profile: p, skills } = data;
+  const pf = DICTS[lang].pf;
   const palette = paletteById(data.design.palette);
   const font = fontById(data.design.font);
   const projects = data.projects.filter((x) => x.title.trim());
@@ -25,10 +27,10 @@ export function CvDocument({ data }: { data: PortfolioData }) {
   useEffect(() => ensureFont(data.design.font), [data.design.font]);
 
   return (
-    <article className="cv" style={{ '--cv-accent': palette.accent, '--cv-display': font.display } as CSSProperties}>
+    <article className="cv" lang={lang} style={{ '--cv-accent': palette.accent, '--cv-display': font.display } as CSSProperties}>
       <header className="cv-head">
         <div>
-          <h1>{p.name || 'Your name'}</h1>
+          <h1>{p.name || pf.yourName}</h1>
           {p.role && <p className="cv-role">{p.role}</p>}
         </div>
         {p.avatar && <img src={p.avatar} alt="" className="cv-photo" />}
@@ -38,11 +40,11 @@ export function CvDocument({ data }: { data: PortfolioData }) {
       <div className="cv-cols">
         <div className="cv-main">
           {p.about && (
-            <section><h2>Profile</h2><p>{p.about}</p></section>
+            <section><h2>{pf.profile}</h2><p>{p.about}</p></section>
           )}
           {jobs.length > 0 && (
             <section>
-              <h2>Experience</h2>
+              <h2>{pf.experience}</h2>
               {jobs.map((x) => (
                 <div key={x.id} className="cv-entry">
                   <div className="cv-entry-top"><strong>{x.role}{x.role && x.company ? ', ' : ''}{x.company}</strong><span>{x.period}</span></div>
@@ -53,7 +55,7 @@ export function CvDocument({ data }: { data: PortfolioData }) {
           )}
           {projects.length > 0 && (
             <section>
-              <h2>Projects</h2>
+              <h2>{pf.projects}</h2>
               {projects.map((x) => (
                 <div key={x.id} className="cv-entry">
                   <div className="cv-entry-top"><strong>{x.title}</strong>{x.link && <span>{prettyUrl(x.link)}</span>}</div>
@@ -66,11 +68,11 @@ export function CvDocument({ data }: { data: PortfolioData }) {
         </div>
         <aside className="cv-side">
           {skills.length > 0 && (
-            <section><h2>Skills</h2><ul className="cv-skills">{skills.map((s) => <li key={s}>{s}</li>)}</ul></section>
+            <section><h2>{pf.skills}</h2><ul className="cv-skills">{skills.map((s) => <li key={s}>{s}</li>)}</ul></section>
           )}
           {schools.length > 0 && (
             <section>
-              <h2>Education</h2>
+              <h2>{pf.education}</h2>
               {schools.map((x) => (
                 <div key={x.id} className="cv-entry">
                   <strong>{x.school}</strong>
@@ -87,7 +89,7 @@ export function CvDocument({ data }: { data: PortfolioData }) {
 }
 
 /** Scales the A4 page down to fit the width of its container. */
-export function CvPreview({ data }: { data: PortfolioData }) {
+export function CvPreview({ data, lang }: { data: PortfolioData; lang: Lang }) {
   const wrap = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.6);
 
@@ -102,7 +104,7 @@ export function CvPreview({ data }: { data: PortfolioData }) {
   return (
     <div ref={wrap} className="cv-preview" style={{ height: A4.h * scale }}>
       <div className="cv-paper" style={{ transform: `scale(${scale})` }}>
-        <CvDocument data={data} />
+        <CvDocument data={data} lang={lang} />
       </div>
     </div>
   );
@@ -111,7 +113,8 @@ export function CvPreview({ data }: { data: PortfolioData }) {
 /** The copy of the CV that the browser prints. Hidden on screen. */
 export function PrintRoot() {
   const data = usePortfolioData();
-  return createPortal(<div id="print-root"><CvDocument data={data} /></div>, document.body);
+  const lang = usePortfolioLang();
+  return createPortal(<div id="print-root"><CvDocument data={data} lang={lang} /></div>, document.body);
 }
 
 export function downloadPdf() {
@@ -125,6 +128,8 @@ export function downloadPdf() {
 
 export function CvModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const data = usePortfolioData();
+  const lang = usePortfolioLang();
+  const t = useT();
 
   useEffect(() => {
     if (!open) return;
@@ -142,14 +147,14 @@ export function CvModal({ open, onClose }: { open: boolean; onClose: () => void 
             initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 24, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 320, damping: 30 }}>
             <div className="cv-modal-bar">
-              <h2 id="cv-title">Your CV</h2>
-              <p>One A4 page, built from the same answers.</p>
+              <h2 id="cv-title">{t.cvModal.title}</h2>
+              <p>{t.cvModal.sub}</p>
               <button type="button" className="btn btn-primary" onClick={downloadPdf} autoFocus>
-                <Download size={18} /> Download PDF
+                <Download size={18} /> {t.cvModal.download}
               </button>
-              <button type="button" className="icon-btn" onClick={onClose} aria-label="Close"><X size={20} /></button>
+              <button type="button" className="icon-btn" onClick={onClose} aria-label={t.common.close}><X size={20} /></button>
             </div>
-            <div className="cv-modal-body"><CvPreview data={data} /></div>
+            <div className="cv-modal-body"><CvPreview data={data} lang={lang} /></div>
           </motion.div>
         </motion.div>
       )}

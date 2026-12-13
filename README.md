@@ -26,6 +26,7 @@ The builder is a short conversation. Each answer lands on the live preview as a 
 - **Five colour palettes**, light and dark mode, and four font pairings
 - **PDF CV:** the same answers as a clean one-page A4 CV
 - **Import and export:** save your answers as JSON and continue on another device
+- **English and Bulgarian:** switch the app with EN / БГ; Bulgarian browsers start in Bulgarian. The portfolio and CV follow the app language, or you can set them to a different one in the last step
 - **Private:** everything stays in your browser's `localStorage`, with no account and no server
 - **Works on phones**, with a full-screen preview
 - Data from the previous version of the app is carried over automatically
@@ -37,7 +38,7 @@ The builder is a short conversation. Each answer lands on the live preview as a 
 - [React 19](https://react.dev) + TypeScript, built with [Vite](https://vite.dev)
 - [Motion](https://motion.dev) for layout and spring animations
 - [Zustand](https://zustand.docs.pmnd.rs) for state, saved to `localStorage`
-- Self-hosted fonts via [Fontsource](https://fontsource.org): Syne, Manrope, Outfit, Fraunces, Space Grotesk and Space Mono
+- Self-hosted fonts via [Fontsource](https://fontsource.org): Syne, Manrope, Outfit, Fraunces, Space Grotesk and Space Mono, with Unbounded covering Cyrillic
 - [Lucide](https://lucide.dev) icons
 
 ## Run locally
@@ -64,6 +65,7 @@ src/
 ├── App.tsx               # Screens: welcome, builder, done
 ├── store.ts              # State, persistence and migration from v2
 ├── types.ts
+├── i18n.ts              # English and Bulgarian texts
 ├── data/options.ts       # Roles, skills, palettes, fonts, templates
 ├── steps/                # The nine questions and their inputs
 ├── builder/              # Conversation, live preview stage, done screen, menu

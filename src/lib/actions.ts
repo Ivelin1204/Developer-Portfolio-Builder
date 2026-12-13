@@ -1,3 +1,4 @@
+import { getT } from '../i18n';
 import { usePortfolio } from '../store';
 import type { PortfolioData } from '../types';
 import { confirmDialog, toast } from '../ui/feedback';
@@ -14,33 +15,41 @@ export async function importFlow() {
   if (!file) return;
   try {
     const data = await importJson(file);
+    const t = getT();
     if (hasAnyContent(snapshot())) {
       const ok = await confirmDialog({
-        title: 'Replace your answers?',
-        body: `The file will replace everything you have entered so far with ${data.profile.name || 'the imported'} portfolio.`,
-        confirm: 'Replace answers',
+        title: t.dialogs.replaceTitle,
+        body: t.dialogs.replaceBody(data.profile.name.trim()),
+        confirm: t.dialogs.replaceConfirm,
       });
       if (!ok) return;
     }
     const s = usePortfolio.getState();
     s.replaceData(data);
     s.setScreen('done');
-    toast(data.profile.name ? `Imported ${firstName(data.profile.name)}'s portfolio` : 'Imported your portfolio');
+    toast(t.toasts.imported(firstName(data.profile.name)));
   } catch (err) {
-    toast((err as Error).message, 'error');
+    toast(errorText(err), 'error');
   }
+}
+
+/** Turns an error code from lib/files.ts into a message in the current language. */
+export function errorText(err: unknown): string {
+  const code = (err as Error)?.message ?? '';
+  return getT().errors[code] ?? code;
 }
 
 export function exportFlow() {
   exportJson(snapshot());
-  toast('Exported your answers as a JSON file');
+  toast(getT().toasts.exported);
 }
 
 export async function startOverFlow() {
+  const t = getT();
   const ok = await confirmDialog({
-    title: 'Start over?',
-    body: 'This clears every answer and your photo from this browser. Export your answers first if you want to keep them.',
-    confirm: 'Clear everything',
+    title: t.dialogs.startOverTitle,
+    body: t.dialogs.startOverBody,
+    confirm: t.dialogs.startOverConfirm,
     danger: true,
   });
   if (ok) usePortfolio.getState().reset();

@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef } from 'react';
 import { create } from 'zustand';
+import { useT } from '../i18n';
 
 /* ---------- Toasts ---------- */
 
@@ -63,6 +64,7 @@ export const confirmDialog = (opts: Omit<ConfirmRequest, 'resolve'>) =>
 
 export function ConfirmHost() {
   const { req, set } = useConfirmStore();
+  const t = useT();
   const confirmRef = useRef<HTMLButtonElement>(null);
 
   const close = (ok: boolean) => {
@@ -101,7 +103,7 @@ export function ConfirmHost() {
             <h2 id="confirm-title">{req.title}</h2>
             <p>{req.body}</p>
             <div className="dialog-actions">
-              <button type="button" className="btn btn-ghost" onClick={() => close(false)}>Cancel</button>
+              <button type="button" className="btn btn-ghost" onClick={() => close(false)}>{t.common.cancel}</button>
               <button
                 ref={confirmRef}
                 type="button"

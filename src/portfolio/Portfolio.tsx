@@ -4,7 +4,8 @@ import { useEffect, type CSSProperties, type ReactNode } from 'react';
 import { fontById, paletteById } from '../data/options';
 import { initials, prettyUrl, safeUrl } from '../lib/data';
 import { ensureFont } from '../lib/fonts';
-import type { PortfolioData, Profile } from '../types';
+import { DICTS, type Dict } from '../i18n';
+import type { Lang, PortfolioData, Profile } from '../types';
 import './portfolio.css';
 
 interface Props {
@@ -12,6 +13,7 @@ interface Props {
   /** Show dashed placeholders for parts that are still empty (used while building). */
   ghosts?: boolean;
 }
+interface TemplateProps extends Props { pf: Dict['pf'] }
 
 const pop = {
   initial: { opacity: 0, scale: 0.82, y: 18 },
@@ -102,7 +104,7 @@ const hasContact = (p: Profile) => Boolean(p.email || p.github || p.linkedin || 
 
 /* ================= Bento ================= */
 
-function Bento({ data, ghosts }: Props) {
+function Bento({ data, ghosts, pf }: TemplateProps) {
   const { profile: p, skills } = data;
   const projects = filledProjects(data);
   const jobs = filledJobs(data);
@@ -116,8 +118,8 @@ function Bento({ data, ghosts }: Props) {
     className: `b-hero ${p.name ? '' : 'is-ghost'}`,
     node: (
       <>
-        <h1 className="pf-name">{p.name || 'Your name'}</h1>
-        <p className="pf-role">{p.role || (ghosts ? 'What you do' : '')}</p>
+        <h1 className="pf-name">{p.name || pf.yourName}</h1>
+        <p className="pf-role">{p.role || (ghosts ? pf.whatYouDo : '')}</p>
         {p.location && <p className="pf-loc"><MapPin size={16} /> {p.location}</p>}
       </>
     ),
@@ -135,17 +137,17 @@ function Bento({ data, ghosts }: Props) {
       className: `b-about ${p.about ? '' : 'is-ghost'}`,
       node: (
         <>
-          <h2 className="pf-h">About</h2>
-          <p className="pf-lead">{p.about || 'Your bio lands here.'}</p>
+          <h2 className="pf-h">{pf.about}</h2>
+          <p className="pf-lead">{p.about || pf.bioGhost}</p>
         </>
       ),
     });
   }
 
   if (hasContact(p)) {
-    blocks.push({ key: 'contact', className: 'b-contact', node: <><h2 className="pf-h">Say hello</h2><ContactList p={p} /></> });
+    blocks.push({ key: 'contact', className: 'b-contact', node: <><h2 className="pf-h">{pf.sayHello}</h2><ContactList p={p} /></> });
   } else if (ghosts) {
-    blocks.push({ key: 'contact-ghost', className: 'b-contact is-ghost', node: <><h2 className="pf-h">Say hello</h2><p>Your links land here.</p></> });
+    blocks.push({ key: 'contact-ghost', className: 'b-contact is-ghost', node: <><h2 className="pf-h">{pf.sayHello}</h2><p>{pf.linksGhost}</p></> });
   }
 
   if (skills.length || ghosts) {
@@ -154,9 +156,9 @@ function Bento({ data, ghosts }: Props) {
       className: `b-skills ${skills.length ? '' : 'is-ghost'}`,
       node: (
         <>
-          <h2 className="pf-h">Toolbox</h2>
+          <h2 className="pf-h">{pf.toolbox}</h2>
           <ul className="pf-tags">
-            {(skills.length ? skills : ['Skill', 'Skill', 'Skill']).map((s, i) => <li key={`${s}-${i}`}>{s}</li>)}
+            {(skills.length ? skills : [pf.skill, pf.skill, pf.skill]).map((s, i) => <li key={`${s}-${i}`}>{s}</li>)}
           </ul>
         </>
       ),
@@ -172,7 +174,7 @@ function Bento({ data, ghosts }: Props) {
           <div className="pf-project-top">
             <h3>{pr.title}</h3>
             {pr.link && (
-              <a href={safeUrl(pr.link)} target="_blank" rel="noopener noreferrer" aria-label={`Open ${pr.title}`}>
+              <a href={safeUrl(pr.link)} target="_blank" rel="noopener noreferrer" aria-label={pf.open(pr.title)}>
                 <ArrowUpRight size={20} />
               </a>
             )}
@@ -184,7 +186,7 @@ function Bento({ data, ghosts }: Props) {
     });
   });
   if (!projects.length && ghosts) {
-    blocks.push({ key: 'project-ghost', className: 'b-project is-ghost', node: <><h3>Your projects</h3><p>Each one gets its own block.</p></> });
+    blocks.push({ key: 'project-ghost', className: 'b-project is-ghost', node: <><h3>{pf.projectsGhost}</h3><p>{pf.projectsGhostText}</p></> });
   }
 
   if (jobs.length) {
@@ -193,7 +195,7 @@ function Bento({ data, ghosts }: Props) {
       className: 'b-timeline b-experience',
       node: (
         <>
-          <h2 className="pf-h">Experience</h2>
+          <h2 className="pf-h">{pf.experience}</h2>
           <ol className="pf-timeline">
             {jobs.map((x) => (
               <li key={x.id}>
@@ -214,7 +216,7 @@ function Bento({ data, ghosts }: Props) {
       className: 'b-timeline b-education',
       node: (
         <>
-          <h2 className="pf-h">Education</h2>
+          <h2 className="pf-h">{pf.education}</h2>
           <ol className="pf-timeline">
             {schools.map((x) => (
               <li key={x.id}>
@@ -255,7 +257,7 @@ function Row({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Editorial({ data, ghosts }: Props) {
+function Editorial({ data, ghosts, pf }: TemplateProps) {
   const { profile: p, skills } = data;
   const projects = filledProjects(data);
   const jobs = filledJobs(data);
@@ -265,20 +267,20 @@ function Editorial({ data, ghosts }: Props) {
     <div className="editorial">
       <header className="ed-head">
         <Avatar p={p} className="ed-avatar" />
-        <h1 className={`ed-name ${p.name ? '' : 'is-ghost-text'}`}>{p.name || 'Your name'}</h1>
+        <h1 className={`ed-name ${p.name ? '' : 'is-ghost-text'}`}>{p.name || pf.yourName}</h1>
         <p className="ed-role">
-          {p.role || (ghosts ? 'What you do' : '')}
-          {p.location && <span> in {p.location}</span>}
+          {p.role || (ghosts ? pf.whatYouDo : '')}
+          {p.location && <span>{pf.roleIn(p.location)}</span>}
         </p>
       </header>
       <AnimatePresence mode="popLayout" initial={false}>
         {(p.about || ghosts) && (
-          <Row key={`about-${Boolean(p.about)}`} title="About">
-            <p className={`ed-lead ${p.about ? '' : 'is-ghost-text'}`}>{p.about || 'Your bio lands here.'}</p>
+          <Row key={`about-${Boolean(p.about)}`} title={pf.about}>
+            <p className={`ed-lead ${p.about ? '' : 'is-ghost-text'}`}>{p.about || pf.bioGhost}</p>
           </Row>
         )}
         {projects.length > 0 && (
-          <Row key={"projects"} title="Work">
+          <Row key={"projects"} title={pf.work}>
             {projects.map((pr) => (
               <article key={pr.id} className="ed-project">
                 <h3>
@@ -291,7 +293,7 @@ function Editorial({ data, ghosts }: Props) {
           </Row>
         )}
         {jobs.length > 0 && (
-          <Row key={"experience"} title="Experience">
+          <Row key={"experience"} title={pf.experience}>
             {jobs.map((x) => (
               <div key={x.id} className="ed-entry">
                 <span className="pf-when">{x.period}</span>
@@ -301,7 +303,7 @@ function Editorial({ data, ghosts }: Props) {
           </Row>
         )}
         {schools.length > 0 && (
-          <Row key={"education"} title="Education">
+          <Row key={"education"} title={pf.education}>
             {schools.map((x) => (
               <div key={x.id} className="ed-entry">
                 <span className="pf-when">{x.period}</span>
@@ -311,12 +313,12 @@ function Editorial({ data, ghosts }: Props) {
           </Row>
         )}
         {skills.length > 0 && (
-          <Row key={"skills"} title="Toolbox">
+          <Row key={"skills"} title={pf.toolbox}>
             <p className="ed-skills">{skills.join(' / ')}</p>
           </Row>
         )}
         {hasContact(p) && (
-          <Row key={"contact"} title="Contact"><ContactList p={p} /></Row>
+          <Row key={"contact"} title={pf.contact}><ContactList p={p} /></Row>
         )}
       </AnimatePresence>
     </div>
@@ -325,7 +327,7 @@ function Editorial({ data, ghosts }: Props) {
 
 /* ================= Minimal ================= */
 
-function Minimal({ data, ghosts }: Props) {
+function Minimal({ data, ghosts, pf }: TemplateProps) {
   const { profile: p, skills } = data;
   const projects = filledProjects(data);
   const jobs = filledJobs(data);
@@ -336,20 +338,20 @@ function Minimal({ data, ghosts }: Props) {
       <header className="mn-head">
         <Avatar p={p} className="mn-avatar" />
         <div>
-          <h1 className={p.name ? '' : 'is-ghost-text'}>{p.name || 'Your name'}</h1>
-          <p className="mn-role">{p.role || (ghosts ? 'What you do' : '')}{p.location && `, ${p.location}`}</p>
+          <h1 className={p.name ? '' : 'is-ghost-text'}>{p.name || pf.yourName}</h1>
+          <p className="mn-role">{p.role || (ghosts ? pf.whatYouDo : '')}{p.location && `, ${p.location}`}</p>
         </div>
       </header>
       <AnimatePresence mode="popLayout" initial={false}>
         {(p.about || ghosts) && (
           <motion.p layout key={`about-${Boolean(p.about)}`} className={`mn-about ${p.about ? '' : 'is-ghost-text'}`} {...pop}>
-            {p.about || 'Your bio lands here.'}
+            {p.about || pf.bioGhost}
           </motion.p>
         )}
         {hasContact(p) && <motion.div layout key="contact" {...pop}><ContactList p={p} /></motion.div>}
         {projects.length > 0 && (
           <motion.section layout key="projects" className="mn-section" {...pop}>
-            <h2>Projects</h2>
+            <h2>{pf.projects}</h2>
             {projects.map((pr) => (
               <article key={pr.id} className="mn-item">
                 <div className="mn-item-top">
@@ -363,7 +365,7 @@ function Minimal({ data, ghosts }: Props) {
         )}
         {jobs.length > 0 && (
           <motion.section layout key="experience" className="mn-section" {...pop}>
-            <h2>Experience</h2>
+            <h2>{pf.experience}</h2>
             {jobs.map((x) => (
               <article key={x.id} className="mn-item">
                 <div className="mn-item-top"><strong>{x.role}{x.role && x.company ? ', ' : ''}{x.company}</strong><span className="pf-when">{x.period}</span></div>
@@ -374,7 +376,7 @@ function Minimal({ data, ghosts }: Props) {
         )}
         {schools.length > 0 && (
           <motion.section layout key="education" className="mn-section" {...pop}>
-            <h2>Education</h2>
+            <h2>{pf.education}</h2>
             {schools.map((x) => (
               <article key={x.id} className="mn-item">
                 <div className="mn-item-top"><strong>{x.school}</strong><span className="pf-when">{x.period}</span></div>
@@ -385,7 +387,7 @@ function Minimal({ data, ghosts }: Props) {
         )}
         {skills.length > 0 && (
           <motion.section layout key="skills" className="mn-section" {...pop}>
-            <h2>Skills</h2>
+            <h2>{pf.skills}</h2>
             <ul className="pf-tags pf-tags-quiet">{skills.map((s) => <li key={s}>{s}</li>)}</ul>
           </motion.section>
         )}
@@ -394,12 +396,12 @@ function Minimal({ data, ghosts }: Props) {
   );
 }
 
-export function Portfolio({ data, ghosts }: Props) {
+export function Portfolio({ data, ghosts, lang }: Props & { lang: Lang }) {
   useEffect(() => ensureFont(data.design.font), [data.design.font]);
   const Template = data.design.template === 'editorial' ? Editorial : data.design.template === 'minimal' ? Minimal : Bento;
   return (
-    <div className={`pf pf-${data.design.template} pf-${data.design.mode}`} style={portfolioStyle(data)}>
-      <Template data={data} ghosts={ghosts} />
+    <div className={`pf pf-${data.design.template} pf-${data.design.mode}`} style={portfolioStyle(data)} lang={lang}>
+      <Template data={data} ghosts={ghosts} pf={DICTS[lang].pf} />
     </div>
   );
 }

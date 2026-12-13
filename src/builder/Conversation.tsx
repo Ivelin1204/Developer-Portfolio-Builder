@@ -1,8 +1,10 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ArrowLeft, CornerDownLeft, Pencil } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useT } from '../i18n';
 import { STEP_DEFS } from '../steps';
 import { usePortfolio, usePortfolioData } from '../store';
+import { LangSwitch } from '../ui/LangSwitch';
 import { Logo } from '../ui/Logo';
 import { Menu } from './Menu';
 
@@ -13,6 +15,7 @@ export function Conversation() {
   const next = usePortfolio((s) => s.next);
   const back = usePortfolio((s) => s.back);
   const data = usePortfolioData();
+  const t = useT();
   const reduce = useReducedMotion();
   const activeRef = useRef<HTMLElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -41,14 +44,16 @@ export function Conversation() {
     return () => clearTimeout(t);
   }, [step, reduce]);
 
-  const primaryLabel = isLast ? 'Finish' : def.optional && !complete ? (def.skipLabel ?? 'Skip for now') : 'Continue';
+  const primaryLabel = isLast
+    ? t.common.finish
+    : def.optional && !complete ? (def.skipLabel?.(t) ?? t.common.skip) : t.common.continue;
 
   return (
     <div className="convo">
       <header className="convo-top">
         <Logo />
-        <nav className="progress" aria-label="Steps">
-          <span className="progress-count">{step + 1} of {STEP_DEFS.length}</span>
+        <nav className="progress" aria-label={t.progress.label}>
+          <span className="progress-count">{t.progress.count(step + 1, STEP_DEFS.length)}</span>
           <ol>
             {STEP_DEFS.map((s, i) => (
               <li key={s.id}>
@@ -57,15 +62,18 @@ export function Conversation() {
                   className={`${i === step ? 'is-now' : ''} ${i <= furthest ? 'is-reached' : ''}`}
                   disabled={i > furthest}
                   aria-current={i === step ? 'step' : undefined}
-                  aria-label={`${s.label}${i > furthest ? ' (not reached yet)' : ''}`}
-                  title={s.label}
+                  aria-label={`${s.label(t)}${i > furthest ? ` (${t.progress.notReached})` : ''}`}
+                  title={s.label(t)}
                   onClick={() => goTo(i)}
                 />
               </li>
             ))}
           </ol>
         </nav>
-        <Menu />
+        <div className="top-actions">
+          <LangSwitch />
+          <Menu />
+        </div>
       </header>
 
       <div className="convo-scroll" ref={scrollRef}>
@@ -90,16 +98,16 @@ export function Conversation() {
                     animate={nudge && !reduce ? { x: [0, -10, 10, -6, 6, 0] } : undefined}
                     transition={{ duration: 0.4 }}
                   >
-                    {s.question(data)}
+                    {s.question(data, t)}
                   </motion.h1>
-                  {s.helper && <p className="helper">{s.helper}</p>}
+                  {s.helper && <p className="helper">{s.helper(t)}</p>}
                   <div className="turn-body">
                     <Body onSubmit={submit} />
                   </div>
                 </motion.section>
               );
             }
-            const summary = s.summary(data);
+            const summary = s.summary(data, t);
             return (
               <motion.button
                 layout="position"
@@ -107,11 +115,11 @@ export function Conversation() {
                 type="button"
                 className="turn turn-done"
                 onClick={() => goTo(i)}
-                aria-label={`Edit ${s.label}: ${summary ?? 'skipped'}`}
+                aria-label={t.turn.edit(s.label(t), summary ?? t.turn.skipped)}
               >
-                <span className="turn-q">{s.question(data)}</span>
+                <span className="turn-q">{s.question(data, t)}</span>
                 <span className={`bubble ${summary ? '' : 'bubble-skipped'}`}>
-                  {summary ?? 'Skipped'}
+                  {summary ?? t.turn.skipped}
                   <Pencil size={14} className="bubble-edit" aria-hidden="true" />
                 </span>
               </motion.button>
@@ -122,7 +130,7 @@ export function Conversation() {
 
       <footer className="convo-foot">
         <button type="button" className="btn btn-ghost" onClick={back}>
-          <ArrowLeft size={18} /> Back
+          <ArrowLeft size={18} /> {t.common.back}
         </button>
         <AnimatePresence mode="wait" initial={false}>
           <motion.button

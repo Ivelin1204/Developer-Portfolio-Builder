@@ -1,6 +1,8 @@
 import type { PortfolioData } from '../types';
 import { hasAnyContent, normalizeData } from './data';
 
+/* Errors carry a code (see `errors` in i18n.ts) so the message can be shown in either language. */
+
 /**
  * Downscales an image so its data URL stays small enough for localStorage.
  * Large phone photos (5–10 MB) would otherwise overflow the storage quota.
@@ -8,7 +10,7 @@ import { hasAnyContent, normalizeData } from './data';
 export function resizeImage(file: File, maxSize = 480): Promise<string> {
   return new Promise((resolve, reject) => {
     if (!file.type.startsWith('image/')) {
-      reject(new Error('Choose an image file (JPG, PNG or WebP).'));
+      reject(new Error('not-image'));
       return;
     }
     const url = URL.createObjectURL(file);
@@ -24,7 +26,7 @@ export function resizeImage(file: File, maxSize = 480): Promise<string> {
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
-      reject(new Error('This image could not be opened. Try a JPG or PNG.'));
+      reject(new Error('broken-image'));
     };
     img.src = url;
   });
@@ -48,11 +50,11 @@ export async function importJson(file: File): Promise<PortfolioData> {
   try {
     parsed = JSON.parse(await file.text());
   } catch {
-    throw new Error('This file is not valid JSON. Export a file from Portfolio Builder and try again.');
+    throw new Error('not-json');
   }
   const data = normalizeData(parsed);
   if (!hasAnyContent(data)) {
-    throw new Error('No portfolio data was found in this file.');
+    throw new Error('no-data');
   }
   return data;
 }
