@@ -1,13 +1,5 @@
 import type { FontId, PaletteId, TemplateId } from '../types';
 
-export const SKILL_SUGGESTIONS = [
-  'JavaScript', 'TypeScript', 'React', 'Next.js', 'Vue.js', 'Svelte', 'Node.js', 'Python',
-  'Java', 'C#', 'C++', 'Go', 'Rust', 'PHP', 'Swift', 'Kotlin', 'HTML', 'CSS', 'Tailwind CSS',
-  'Sass', 'Express.js', 'Django', '.NET', 'GraphQL', 'REST APIs', 'PostgreSQL', 'MySQL',
-  'MongoDB', 'Redis', 'Firebase', 'Supabase', 'Docker', 'Kubernetes', 'AWS', 'Azure',
-  'Git', 'Linux', 'Vite', 'Jest', 'Figma', 'Unity', 'Three.js',
-];
-
 export interface Palette {
   id: PaletteId;
   accent: string;

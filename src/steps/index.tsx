@@ -1,13 +1,19 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { ImagePlus, Moon, Plus, Sun, Trash2, X } from 'lucide-react';
+import {
+  BookOpen, Briefcase, Code, GraduationCap, Hammer, HeartPulse, ImagePlus, Moon, Palette, Plus, Scissors,
+  ShieldCheck, ShoppingBag, Sun, Trash2, Truck, UtensilsCrossed, X, type LucideIcon,
+} from 'lucide-react';
 import { useMemo, useRef, useState, type FC, type KeyboardEvent } from 'react';
-import { FONTS, PALETTES, SKILL_SUGGESTIONS, TEMPLATES } from '../data/options';
+import { FONTS, PALETTES, TEMPLATES } from '../data/options';
+import {
+  GENERAL_SKILLS, PROFESSIONS, allRoles, fieldOfRole, framingOf, popularRoles, professionById,
+} from '../data/professions';
 import { LANGS, useT, usePortfolioLang, type Dict } from '../i18n';
 import { errorText } from '../lib/actions';
 import { emptyEducation, emptyExperience, emptyProject, firstName } from '../lib/data';
 import { resizeImage } from '../lib/files';
 import { usePortfolio } from '../store';
-import type { ListKey, PortfolioData } from '../types';
+import type { FieldId, ListKey, PortfolioData } from '../types';
 import { toast } from '../ui/feedback';
 import { Area, Field } from '../ui/fields';
 import type { StepId } from './registry';
@@ -16,9 +22,9 @@ export interface StepBodyProps { onSubmit: () => void }
 
 export interface StepDef {
   id: StepId;
-  label: (t: Dict) => string;
+  label: (t: Dict, d: PortfolioData) => string;
   question: (d: PortfolioData, t: Dict) => string;
-  helper?: (t: Dict) => string;
+  helper?: (t: Dict, d: PortfolioData) => string;
   summary: (d: PortfolioData, t: Dict) => string | null;
   isComplete: (d: PortfolioData) => boolean;
   optional: boolean;
@@ -59,32 +65,87 @@ function NameStep({ onSubmit }: StepBodyProps) {
   );
 }
 
-/* ---------- Role ---------- */
+/* ---------- Role and field ---------- */
+
+const FIELD_ICONS: Record<FieldId, LucideIcon> = {
+  tech: Code, hospitality: UtensilsCrossed, transport: Truck, retail: ShoppingBag, health: HeartPulse,
+  trades: Hammer, beauty: Scissors, education: GraduationCap, office: Briefcase, creative: Palette,
+  services: ShieldCheck, student: BookOpen,
+};
 
 function RoleStep({ onSubmit }: StepBodyProps) {
   const role = usePortfolio((s) => s.profile.role);
+  const field = usePortfolio((s) => s.profile.field);
+  const lang = usePortfolio((s) => s.lang);
   const setProfile = usePortfolio((s) => s.setProfile);
-  const t = useT();
+  const copy = useT().steps.role;
   const input = useRef<HTMLInputElement>(null);
-  const matches = useMemo(() => {
-    const q = role.trim().toLowerCase();
-    const list = q ? t.roles.filter((r) => r.toLowerCase().includes(q) && r !== role) : t.roles;
-    return list.slice(0, 10);
-  }, [role, t]);
+  // Once a field is picked the list folds to that one chip, so its roles sit right under the input.
+  const [showAllFields, setShowAllFields] = useState(!field);
+  const visibleFields = showAllFields || !field ? PROFESSIONS : PROFESSIONS.filter((p) => p.id === field);
+
+  // Typing searches every field; otherwise the picked field's roles (or a mix of popular ones) show.
+  const query = role.trim().toLowerCase();
+  const typedKnownRole = Boolean(fieldOfRole(role));
+  const matches = useMemo(
+    () => (query && !typedKnownRole
+      ? allRoles(lang).filter((r) => r.name.toLowerCase().includes(query)).map((r) => r.name).slice(0, 10)
+      : []),
+    [query, typedKnownRole, lang],
+  );
+  const profession = professionById(field);
+  const [listLabel, roles] = matches.length
+    ? [copy.matching, matches]
+    : profession
+      ? [copy.inField, profession.roles[lang].filter((r) => r !== role)]
+      : [copy.popular, popularRoles(lang)];
+
+  /** A known role also sets its field, so suggestions further on match the job. */
+  const setRole = (value: string) => {
+    const known = fieldOfRole(value);
+    setProfile(known ? { role: value, field: known } : { role: value });
+  };
 
   return (
     <>
       <Field
         big
-        {...t.steps.role.field}
+        {...copy.field}
         autoFocus
         inputRef={input}
         value={role}
-        onValue={(v) => setProfile({ role: v })}
+        onValue={setRole}
         onKeyDown={submitOnEnter(onSubmit)}
       />
-      {/* Focus returns to the field so Enter continues right after picking */}
-      <Chips items={matches} onPick={(r) => { setProfile({ role: r }); input.current?.focus(); }} label={t.steps.role.suggestions} />
+      <div className="picker">
+        <span className="field-label">{copy.fieldLabel}</span>
+        <div className="chips" role="radiogroup" aria-label={copy.fieldLabel}>
+          <AnimatePresence initial={false} mode="popLayout">
+            {visibleFields.map((p) => {
+              const Icon = FIELD_ICONS[p.id];
+              return (
+                <motion.button layout key={p.id} type="button" role="radio" aria-checked={field === p.id}
+                  className={`chip field-chip ${field === p.id ? 'is-on' : ''}`}
+                  initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }}
+                  transition={{ type: 'spring', stiffness: 500, damping: 36 }}
+                  onClick={() => { setProfile({ field: p.id }); setShowAllFields(false); }}>
+                  <Icon size={16} strokeWidth={2.2} /> {p.name[lang]}
+                </motion.button>
+              );
+            })}
+          </AnimatePresence>
+          {field && !showAllFields && (
+            <button type="button" className="link-btn change-field" onClick={() => setShowAllFields(true)}>
+              {copy.changeField}
+            </button>
+          )}
+        </div>
+      </div>
+      <div className="picker">
+        <span className="field-label">{listLabel}</span>
+        {/* Focus returns to the field so Enter continues right after picking */}
+        <Chips items={roles} onPick={(r) => { setRole(r); setShowAllFields(false); input.current?.focus(); }} label={listLabel} />
+      </div>
     </>
   );
 }
@@ -96,6 +157,8 @@ function AboutStep() {
   const avatar = usePortfolio((s) => s.profile.avatar);
   const name = usePortfolio((s) => s.profile.name);
   const setProfile = usePortfolio((s) => s.setProfile);
+  const field = usePortfolio((s) => s.profile.field);
+  const lang = usePortfolio((s) => s.lang);
   const t = useT().steps.about;
 
   const upload = async (file: File | undefined) => {
@@ -124,6 +187,7 @@ function AboutStep() {
       </div>
       <Area
         {...t.bio}
+        placeholder={professionById(field)?.bio[lang] ?? t.bio.placeholder}
         soft={320}
         autoFocus
         value={about}
@@ -138,6 +202,8 @@ function AboutStep() {
 function SkillsStep() {
   const skills = usePortfolio((s) => s.skills);
   const setSkills = usePortfolio((s) => s.setSkills);
+  const field = usePortfolio((s) => s.profile.field);
+  const lang = usePortfolio((s) => s.lang);
   const t = useT().steps.skills;
   const [draft, setDraft] = useState('');
   const input = useRef<HTMLInputElement>(null);
@@ -153,13 +219,15 @@ function SkillsStep() {
     setDraft('');
   };
 
+  // The field's own skills first, then skills that fit any job.
   const suggestions = useMemo(() => {
     const q = draft.trim().toLowerCase();
-    return SKILL_SUGGESTIONS
-      .filter((s) => !skills.includes(s))
+    const pool = [...new Set([...(professionById(field)?.skills[lang] ?? []), ...GENERAL_SKILLS[lang]])];
+    return pool
+      .filter((s) => !skills.some((x) => x.toLowerCase() === s.toLowerCase()))
       .filter((s) => !q || s.toLowerCase().includes(q))
-      .slice(0, q ? 12 : 20);
-  }, [draft, skills]);
+      .slice(0, q ? 12 : 24);
+  }, [draft, skills, field, lang]);
 
   return (
     <>
@@ -210,30 +278,62 @@ function SkillsStep() {
 type ListName = 'projects' | 'experience' | 'education';
 type Item = Record<string, string> & { id: string };
 
+interface ListCopy { add: string; fresh: string; fields: Record<string, { label: string; placeholder: string }> }
+
 interface ListConfig {
   key: ListKey;
   create: () => PortfolioData[ListKey][number];
-  title: (item: Item, t: Dict) => string;
+  title: (item: Item, t: Dict, copy: ListCopy) => string;
   fields: { key: string; area?: boolean; wide?: boolean }[];
 }
 
 const LISTS: Record<ListName, ListConfig> = {
   projects: {
     key: 'projects', create: emptyProject,
-    title: (x, t) => x.title || t.steps.projects.fresh,
+    title: (x, _t, copy) => x.title || copy.fresh,
     fields: [{ key: 'title' }, { key: 'link' }, { key: 'tech', wide: true }, { key: 'description', area: true }],
   },
   experience: {
     key: 'experience', create: emptyExperience,
-    title: (x, t) => t.steps.experience.at(x.role, x.company) || t.steps.experience.fresh,
+    title: (x, t, copy) => t.steps.experience.at(x.role, x.company) || copy.fresh,
     fields: [{ key: 'role' }, { key: 'company' }, { key: 'period', wide: true }, { key: 'description', area: true }],
   },
   education: {
     key: 'education', create: emptyEducation,
-    title: (x, t) => x.school || t.steps.education.fresh,
+    title: (x, _t, copy) => x.school || copy.fresh,
     fields: [{ key: 'school' }, { key: 'degree' }, { key: 'period', wide: true }],
   },
 };
+
+const HIGHLIGHT_FIELDS: ListConfig['fields'] = [
+  { key: 'title' }, { key: 'tech' }, { key: 'link', wide: true }, { key: 'description', area: true },
+];
+
+/** Texts for a list step, with examples taken from the person's field. */
+function useListCopy(name: ListName, field: FieldId | '', lang: 'en' | 'bg', t: Dict): ListCopy {
+  return useMemo(() => {
+    const profession = professionById(field);
+    if (name === 'projects') {
+      const base = t.steps.projects[framingOf(field)];
+      if (!profession) return base;
+      const ex = profession.example;
+      return {
+        ...base,
+        fields: {
+          ...base.fields,
+          title: { ...base.fields.title, placeholder: ex.title[lang] },
+          tech: { ...base.fields.tech, placeholder: ex.where[lang] },
+          description: { ...base.fields.description, placeholder: ex.description[lang] },
+        },
+      };
+    }
+    const base = t.steps[name];
+    if (name === 'experience' && profession) {
+      return { ...base, fields: { ...base.fields, role: { ...base.fields.role, placeholder: profession.roles[lang][0] } } };
+    }
+    return base;
+  }, [name, field, lang, t]);
+}
 
 function ListStep({ name }: { name: ListName }) {
   const config = LISTS[name];
@@ -241,9 +341,13 @@ function ListStep({ name }: { name: ListName }) {
   const addItem = usePortfolio((s) => s.addItem);
   const updateItem = usePortfolio((s) => s.updateItem);
   const removeItem = usePortfolio((s) => s.removeItem);
+  const field = usePortfolio((s) => s.profile.field);
+  const lang = usePortfolio((s) => s.lang);
   const t = useT();
-  const copy = t.steps[name];
+  const copy = useListCopy(name, field, lang, t);
   const [focusId, setFocusId] = useState<string | null>(null);
+  // For achievements the place matters more than the link, so "Where" comes right after the title.
+  const fields = name === 'projects' && framingOf(field) === 'highlights' ? HIGHLIGHT_FIELDS : config.fields;
 
   const add = () => {
     const item = config.create();
@@ -264,17 +368,17 @@ function ListStep({ name }: { name: ListName }) {
             exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.15 } }}
             transition={{ type: 'spring', stiffness: 420, damping: 34 }}
           >
-            <legend className="item-card-title">{config.title(item, t)}</legend>
+            <legend className="item-card-title">{config.title(item, t, copy)}</legend>
             <button
               type="button"
               className="icon-btn item-remove"
               onClick={() => removeItem(config.key, item.id)}
-              aria-label={t.steps.skills.remove(config.title(item, t))}
+              aria-label={t.steps.skills.remove(config.title(item, t, copy))}
             >
               <Trash2 size={16} />
             </button>
             <div className="item-grid">
-              {config.fields.map((f, i) => {
+              {fields.map((f, i) => {
                 const text = copy.fields[f.key];
                 const onValue = (v: string) => updateItem(config.key, item.id, { [f.key]: v });
                 return f.area ? (
@@ -308,7 +412,9 @@ function ContactStep() {
     <div className="item-grid">
       <Field {...t.email} type="email" autoComplete="email" autoFocus value={p.email} onValue={(v) => setProfile({ email: v })} />
       <Field {...t.city} value={p.location} onValue={(v) => setProfile({ location: v })} />
-      <Field {...t.github} value={p.github} onValue={(v) => setProfile({ github: v })} />
+      {(p.field === 'tech' || p.field === 'creative' || p.github) && (
+        <Field {...t.github} value={p.github} onValue={(v) => setProfile({ github: v })} />
+      )}
       <Field {...t.linkedin} value={p.linkedin} onValue={(v) => setProfile({ linkedin: v })} />
       <Field {...t.website} value={p.website} onValue={(v) => setProfile({ website: v })} />
       <Field {...t.phone} type="tel" autoComplete="tel" value={p.phone} onValue={(v) => setProfile({ phone: v })} />
@@ -458,9 +564,9 @@ export const STEP_DEFS: StepDef[] = [
   },
   {
     id: 'projects', optional: true,
-    label: (t) => t.steps.projects.label,
-    question: (_, t) => t.steps.projects.question,
-    helper: (t) => t.steps.projects.helper,
+    label: (t, d) => t.steps.projects[framingOf(d.profile.field)].label,
+    question: (d, t) => t.steps.projects[framingOf(d.profile.field)].question,
+    helper: (t, d) => t.steps.projects[framingOf(d.profile.field)].helper,
     summary: (d, t) => listSummary(d.projects.map((p) => p.title.trim()), t),
     isComplete: (d) => d.projects.some((p) => p.title.trim()),
     Body: ProjectsStep,

@@ -1,5 +1,6 @@
 import { usePortfolio } from './store';
-import type { Lang, PaletteId, TemplateId } from './types';
+import type { Framing } from './data/professions';
+import type { FieldId, Lang, PaletteId, TemplateId } from './types';
 
 export const LANGS: { id: Lang; short: string; name: string }[] = [
   { id: 'en', short: 'EN', name: 'English' },
@@ -7,6 +8,17 @@ export const LANGS: { id: Lang; short: string; name: string }[] = [
 ];
 
 type Field = { label: string; placeholder: string };
+
+interface Persona {
+  name: string;
+  role: string;
+  location: string;
+  about: string;
+  skills: string[];
+  projects: { title: string; description: string; tech: string }[];
+  email: string;
+  field: FieldId;
+}
 
 const en = {
   meta: {
@@ -25,7 +37,7 @@ const en = {
   logo: { name: 'Portfolio Builder', home: 'Portfolio Builder, back to start' },
   welcome: {
     title: 'Answer nine questions. Get a portfolio.',
-    lead: 'Type your answers and watch your site build itself next to them. When you are done, download it as a one-page PDF CV. No account, and nothing leaves your browser.',
+    lead: 'Type your answers and watch your portfolio build itself next to them. It works for any job, from waiter to developer. When you are done, download it as a one-page PDF CV. No account, and nothing leaves your browser.',
     start: 'Start building',
     continueAs: (name: string) => `Continue as ${name}`,
     continueGeneric: 'Continue where you left off',
@@ -52,14 +64,19 @@ const en = {
     role: {
       label: 'Role',
       question: (first: string) => (first ? `Nice to meet you, ${first}. What do you do?` : 'What do you do?'),
-      field: { label: 'Your role or job title', placeholder: 'Full-Stack Developer' } as Field,
-      suggestions: 'Suggested roles',
+      field: { label: 'Your role or job title', placeholder: 'Waiter' } as Field,
+      helper: 'Pick your field and a role, or type your own.',
+      fieldLabel: 'Your field',
+      changeField: 'Change',
+      popular: 'Popular roles',
+      inField: 'Roles',
+      matching: 'Matching roles',
     },
     about: {
       label: 'About',
       question: 'Tell people what you are about.',
       helper: 'Two or three sentences on what you build and what you care about.',
-      bio: { label: 'A short bio', placeholder: 'I build fast, accessible web apps and care about the details people notice.' } as Field,
+      bio: { label: 'A short bio', placeholder: 'I love what I do and I care about the details people notice.' } as Field,
       addPhoto: 'Add a photo',
       addPhotoHint: 'Optional. A clear headshot works best.',
       changePhoto: 'Change photo',
@@ -70,26 +87,56 @@ const en = {
     },
     skills: {
       label: 'Skills',
-      question: 'Which tools do you work with?',
+      question: 'What are you good at?',
       helper: 'Pick from the list or type your own.',
       field: { label: 'Add a skill', placeholder: 'Type and press Enter' } as Field,
       yours: 'Your skills',
       popular: 'Popular skills',
       remove: (s: string) => `Remove ${s}`,
     },
+    /* The fifth step changes with the field: code projects, work samples or achievements.
+       Placeholders for title, tech and description come from the field's example. */
     projects: {
-      label: 'Projects',
-      question: 'Show off a few things you built.',
-      helper: 'Two or three strong projects beat ten small ones.',
-      add: 'Add a project',
-      fresh: 'New project',
-      fields: {
-        title: { label: 'Name', placeholder: 'Task Manager' },
-        link: { label: 'Link', placeholder: 'github.com/you/project' },
-        tech: { label: 'Built with', placeholder: 'React, TypeScript, Supabase' },
-        description: { label: 'What it does', placeholder: 'A shared task board with drag and drop and due dates.' },
-      } as Record<string, Field>,
-    },
+      projects: {
+        label: 'Projects',
+        question: 'Show off a few things you built.',
+        helper: 'Two or three strong projects beat ten small ones.',
+        add: 'Add a project',
+        fresh: 'New project',
+        fields: {
+          title: { label: 'Name', placeholder: 'Task Manager' },
+          link: { label: 'Link', placeholder: 'github.com/you/project' },
+          tech: { label: 'Built with', placeholder: 'React, TypeScript' },
+          description: { label: 'What it does', placeholder: 'What it does and who it helps.' },
+        } as Record<string, Field>,
+      },
+      work: {
+        label: 'Work',
+        question: 'Show a few pieces of your work.',
+        helper: 'Pick the ones that show your style best.',
+        add: 'Add a piece',
+        fresh: 'New piece',
+        fields: {
+          title: { label: 'Name', placeholder: 'Rebrand for a café' },
+          link: { label: 'Link', placeholder: 'behance.net/you/project' },
+          tech: { label: 'Tools', placeholder: 'Illustrator, Figma' },
+          description: { label: 'What it is', placeholder: 'What you made and for whom.' },
+        } as Record<string, Field>,
+      },
+      highlights: {
+        label: 'Highlights',
+        question: 'What are you proud of at work?',
+        helper: 'Achievements, numbers and praise from customers all count.',
+        add: 'Add an achievement',
+        fresh: 'New achievement',
+        fields: {
+          title: { label: 'What you achieved', placeholder: 'Employee of the month' },
+          tech: { label: 'Where', placeholder: 'Company, city' },
+          link: { label: 'Link (optional)', placeholder: 'Photos, reviews or an article' },
+          description: { label: 'Details', placeholder: 'A sentence on how you did it.' },
+        } as Record<string, Field>,
+      },
+    } as Record<Framing, { label: string; question: string; helper: string; add: string; fresh: string; fields: Record<string, Field> }>,
     experience: {
       label: 'Experience',
       question: 'Where have you worked?',
@@ -99,10 +146,10 @@ const en = {
       fresh: 'New job',
       at: (role: string, company: string) => [role, company].filter(Boolean).join(' at '),
       fields: {
-        role: { label: 'Role', placeholder: 'Frontend Developer' },
-        company: { label: 'Company', placeholder: 'Acme Inc.' },
+        role: { label: 'Role', placeholder: 'Waiter' },
+        company: { label: 'Company', placeholder: 'Acme Ltd.' },
         period: { label: 'When', placeholder: '2023 – now' },
-        description: { label: 'What you did', placeholder: 'Built the customer dashboard and the design system.' },
+        description: { label: 'What you did', placeholder: 'Your main tasks and what you were trusted with.' },
       } as Record<string, Field>,
     },
     education: {
@@ -194,14 +241,13 @@ const en = {
     whatYouDo: 'What you do',
     about: 'About',
     bioGhost: 'Your bio lands here.',
-    toolbox: 'Toolbox',
+    toolbox: 'Skills',
     skill: 'Skill',
     sayHello: 'Say hello',
     linksGhost: 'Your links land here.',
-    projectsGhost: 'Your projects',
-    projectsGhostText: 'Each one gets its own block.',
-    work: 'Work',
-    projects: 'Projects',
+    sections: { projects: 'Projects', work: 'Work', highlights: 'Highlights' } as Record<Framing, string>,
+    ghosts: { projects: 'Your projects', work: 'Your work', highlights: 'Your highlights' } as Record<Framing, string>,
+    ghostText: 'Each one gets its own block.',
     experience: 'Experience',
     education: 'Education',
     skills: 'Skills',
@@ -210,23 +256,39 @@ const en = {
     open: (title: string) => `Open ${title}`,
     roleIn: (place: string) => ` in ${place}`,
   },
-  roles: [
-    'Frontend Developer', 'Backend Developer', 'Full-Stack Developer', 'Software Engineer',
-    'Web Developer', 'Mobile Developer', 'Game Developer', 'UI/UX Designer',
-    'DevOps Engineer', 'Data Scientist', 'Machine Learning Engineer', 'QA Engineer',
-    'iOS Developer', 'Android Developer', 'Cloud Engineer', 'Security Engineer',
-    'Data Engineer', 'Product Designer', 'Technical Lead', 'Freelance Developer',
-  ],
-  demo: {
-    name: 'Mira Petrova',
-    role: 'Frontend Developer',
-    location: 'Plovdiv',
-    about: 'I turn messy product ideas into fast, friendly interfaces.',
-    projects: [
-      { title: 'Trailmap', description: 'Offline hiking maps for the Rhodopes.', tech: 'React Native' },
-      { title: 'Pantry', description: 'Recipes from what is left in your fridge.', tech: 'Next.js' },
-    ],
-  },
+  /* The start screen cycles through these to show the range of jobs. */
+  demo: [
+    {
+      name: 'Mira Petrova', role: 'Frontend Developer', location: 'Plovdiv',
+      about: 'I turn messy product ideas into fast, friendly interfaces.',
+      skills: ['React', 'TypeScript', 'Figma', 'Node.js', 'CSS'],
+      projects: [
+        { title: 'Trailmap', description: 'Offline hiking maps for the Rhodopes.', tech: 'React Native' },
+        { title: 'Pantry', description: 'Recipes from what is left in your fridge.', tech: 'Next.js' },
+      ],
+      email: 'mira@example.com', field: 'tech',
+    },
+    {
+      name: 'Georgi Ivanov', role: 'Barista', location: 'Varna',
+      about: 'Good coffee and a warm welcome, every morning from seven.',
+      skills: ['Coffee making', 'Latte art', 'Customer service', 'Cash handling', 'English'],
+      projects: [
+        { title: 'Regional latte art champion', description: 'First place out of 24 baristas.', tech: 'Varna Coffee Fest' },
+        { title: '300 coffees on a Saturday', description: 'Kept the queue under five minutes.', tech: 'Café Morski' },
+      ],
+      email: 'georgi@example.com', field: 'hospitality',
+    },
+    {
+      name: 'Elena Stoyanova', role: 'Courier', location: 'Sofia',
+      about: 'I know every shortcut in the city and every package arrives on time.',
+      skills: ['Driving licence B', 'Route planning', 'Customer service', 'Cash on delivery', 'Punctuality'],
+      projects: [
+        { title: '5,000 deliveries rated 4.9', description: '98% on time through two winters.', tech: 'Speedy, Sofia' },
+        { title: 'Courier of the year', description: 'Chosen by the regional team.', tech: 'Speedy' },
+      ],
+      email: 'elena@example.com', field: 'transport',
+    },
+  ] as Persona[],
 };
 
 export type Dict = typeof en;
@@ -248,7 +310,7 @@ const bg: Dict = {
   logo: { name: 'Portfolio Builder', home: 'Portfolio Builder, към началото' },
   welcome: {
     title: 'Девет въпроса. Готово портфолио.',
-    lead: 'Пиши отговорите си и гледай как сайтът ти се сглобява до тях. Накрая го свали като CV на една страница в PDF. Без регистрация, и нищо не напуска браузъра ти.',
+    lead: 'Пиши отговорите си и гледай как портфолиото ти се сглобява до тях. Става за всяка професия, от сервитьор до програмист. Накрая го свали като CV на една страница в PDF. Без регистрация, и нищо не напуска браузъра ти.',
     start: 'Започни',
     continueAs: (name: string) => `Продължи като ${name}`,
     continueGeneric: 'Продължи откъдето спря',
@@ -275,14 +337,19 @@ const bg: Dict = {
     role: {
       label: 'Роля',
       question: (first: string) => (first ? `Приятно ми е, ${first}. С какво се занимаваш?` : 'С какво се занимаваш?'),
-      field: { label: 'Роля или длъжност', placeholder: 'Уеб разработчик' },
-      suggestions: 'Предложени роли',
+      field: { label: 'Роля или длъжност', placeholder: 'Сервитьор' },
+      helper: 'Избери сфера и роля или напиши своята.',
+      fieldLabel: 'Сфера',
+      changeField: 'Смени',
+      popular: 'Популярни роли',
+      inField: 'Роли',
+      matching: 'Съвпадащи роли',
     },
     about: {
       label: 'За теб',
       question: 'Разкажи накратко за себе си.',
       helper: 'Две-три изречения за това какво правиш и какво те вълнува.',
-      bio: { label: 'Кратко представяне', placeholder: 'Правя бързи и достъпни уеб приложения и обръщам внимание на детайлите.' },
+      bio: { label: 'Кратко представяне', placeholder: 'Обичам това, което правя, и обръщам внимание на детайлите.' },
       addPhoto: 'Добави снимка',
       addPhotoHint: 'По желание. Най-добре стои ясна снимка на лицето.',
       changePhoto: 'Смени снимката',
@@ -293,7 +360,7 @@ const bg: Dict = {
     },
     skills: {
       label: 'Умения',
-      question: 'С какви технологии работиш?',
+      question: 'Какви са силните ти страни?',
       helper: 'Избери от списъка или напиши свои.',
       field: { label: 'Добави умение', placeholder: 'Напиши и натисни Enter' },
       yours: 'Твоите умения',
@@ -301,16 +368,44 @@ const bg: Dict = {
       remove: (s: string) => `Премахни ${s}`,
     },
     projects: {
-      label: 'Проекти',
-      question: 'Покажи няколко свои проекта.',
-      helper: 'Два-три силни проекта са по-добри от десет малки.',
-      add: 'Добави проект',
-      fresh: 'Нов проект',
-      fields: {
-        title: { label: 'Име', placeholder: 'Списък със задачи' },
-        link: { label: 'Линк', placeholder: 'github.com/ti/proekt' },
-        tech: { label: 'Направен с', placeholder: 'React, TypeScript, Supabase' },
-        description: { label: 'Какво прави', placeholder: 'Обща дъска за задачи с влачене и крайни срокове.' },
+      projects: {
+        label: 'Проекти',
+        question: 'Покажи няколко свои проекта.',
+        helper: 'Два-три силни проекта са по-добри от десет малки.',
+        add: 'Добави проект',
+        fresh: 'Нов проект',
+        fields: {
+          title: { label: 'Име', placeholder: 'Списък със задачи' },
+          link: { label: 'Линк', placeholder: 'github.com/ti/proekt' },
+          tech: { label: 'Направен с', placeholder: 'React, TypeScript' },
+          description: { label: 'Какво прави', placeholder: 'Какво прави и на кого помага.' },
+        },
+      },
+      work: {
+        label: 'Работи',
+        question: 'Покажи няколко свои работи.',
+        helper: 'Избери тези, които най-добре показват стила ти.',
+        add: 'Добави работа',
+        fresh: 'Нова работа',
+        fields: {
+          title: { label: 'Име', placeholder: 'Нова визия за кафене' },
+          link: { label: 'Линк', placeholder: 'behance.net/ti/proekt' },
+          tech: { label: 'Инструменти', placeholder: 'Illustrator, Figma' },
+          description: { label: 'Какво представлява', placeholder: 'Какво направи и за кого.' },
+        },
+      },
+      highlights: {
+        label: 'Постижения',
+        question: 'С какво се гордееш в работата си?',
+        helper: 'Броят се постижения, числа и похвали от клиенти.',
+        add: 'Добави постижение',
+        fresh: 'Ново постижение',
+        fields: {
+          title: { label: 'Какво постигна', placeholder: 'Служител на месеца' },
+          tech: { label: 'Къде', placeholder: 'Фирма, град' },
+          link: { label: 'Линк (по желание)', placeholder: 'Снимки, отзиви или статия' },
+          description: { label: 'Подробности', placeholder: 'Едно изречение как го постигна.' },
+        },
       },
     },
     experience: {
@@ -322,10 +417,10 @@ const bg: Dict = {
       fresh: 'Нова позиция',
       at: (role: string, company: string) => [role, company].filter(Boolean).join(' в '),
       fields: {
-        role: { label: 'Позиция', placeholder: 'Frontend разработчик' },
+        role: { label: 'Позиция', placeholder: 'Сервитьор' },
         company: { label: 'Фирма', placeholder: 'Acme ООД' },
         period: { label: 'Период', placeholder: '2023 – сега' },
-        description: { label: 'С какво се занимаваше', placeholder: 'Изградих клиентското табло и дизайн системата.' },
+        description: { label: 'С какво се занимаваше', placeholder: 'Основните ти задачи и за какво отговаряше.' },
       },
     },
     education: {
@@ -416,14 +511,13 @@ const bg: Dict = {
     whatYouDo: 'С какво се занимаваш',
     about: 'За мен',
     bioGhost: 'Тук ще се появи представянето ти.',
-    toolbox: 'Инструменти',
+    toolbox: 'Умения',
     skill: 'Умение',
     sayHello: 'Пиши ми',
     linksGhost: 'Тук ще се появят линковете ти.',
-    projectsGhost: 'Твоите проекти',
-    projectsGhostText: 'Всеки получава свой блок.',
-    work: 'Проекти',
-    projects: 'Проекти',
+    sections: { projects: 'Проекти', work: 'Работи', highlights: 'Постижения' },
+    ghosts: { projects: 'Твоите проекти', work: 'Твоите работи', highlights: 'Твоите постижения' },
+    ghostText: 'Всеки получава свой блок.',
     experience: 'Опит',
     education: 'Образование',
     skills: 'Умения',
@@ -432,23 +526,38 @@ const bg: Dict = {
     open: (title: string) => `Отвори ${title}`,
     roleIn: (place: string) => `, ${place}`,
   },
-  roles: [
-    'Frontend разработчик', 'Backend разработчик', 'Full-Stack разработчик', 'Софтуерен инженер',
-    'Уеб разработчик', 'Мобилен разработчик', 'Разработчик на игри', 'UI/UX дизайнер',
-    'DevOps инженер', 'Data Scientist', 'Инженер по машинно обучение', 'QA инженер',
-    'iOS разработчик', 'Android разработчик', 'Cloud инженер', 'Специалист по киберсигурност',
-    'Data инженер', 'Продуктов дизайнер', 'Технически ръководител', 'Фрийланс разработчик',
+  demo: [
+    {
+      name: 'Мира Петрова', role: 'Frontend разработчик', location: 'Пловдив',
+      about: 'Превръщам разхвърляни идеи в бързи и приятни интерфейси.',
+      skills: ['React', 'TypeScript', 'Figma', 'Node.js', 'CSS'],
+      projects: [
+        { title: 'Пътеки', description: 'Офлайн карти за преходи в Родопите.', tech: 'React Native' },
+        { title: 'Килер', description: 'Рецепти от това, което е останало в хладилника.', tech: 'Next.js' },
+      ],
+      email: 'mira@example.com', field: 'tech',
+    },
+    {
+      name: 'Георги Иванов', role: 'Бариста', location: 'Варна',
+      about: 'Хубаво кафе и топло посрещане всяка сутрин от седем.',
+      skills: ['Приготвяне на кафе', 'Лате арт', 'Обслужване на клиенти', 'Работа с каса', 'Английски език'],
+      projects: [
+        { title: 'Регионален шампион по лате арт', description: 'Първо място сред 24 баристи.', tech: 'Varna Coffee Fest' },
+        { title: '300 кафета в събота', description: 'Опашката никога над пет минути.', tech: 'Кафе „Морски“' },
+      ],
+      email: 'georgi@example.com', field: 'hospitality',
+    },
+    {
+      name: 'Елена Стоянова', role: 'Куриер', location: 'София',
+      about: 'Знам всеки пряк път в града и всяка пратка пристига навреме.',
+      skills: ['Шофьорска книжка кат. B', 'Планиране на маршрути', 'Обслужване на клиенти', 'Наложен платеж', 'Точност'],
+      projects: [
+        { title: '5000 доставки с оценка 4,9', description: '98% навреме през две зими.', tech: 'Спиди, София' },
+        { title: 'Куриер на годината', description: 'Избрана от регионалния екип.', tech: 'Спиди' },
+      ],
+      email: 'elena@example.com', field: 'transport',
+    },
   ],
-  demo: {
-    name: 'Мира Петрова',
-    role: 'Frontend разработчик',
-    location: 'Пловдив',
-    about: 'Превръщам разхвърляни идеи в бързи и приятни интерфейси.',
-    projects: [
-      { title: 'Пътеки', description: 'Офлайн карти за преходи в Родопите.', tech: 'React Native' },
-      { title: 'Килер', description: 'Рецепти от това, което е останало в хладилника.', tech: 'Next.js' },
-    ],
-  },
 };
 
 export const DICTS: Record<Lang, Dict> = { en, bg };

@@ -1,6 +1,6 @@
 # Portfolio Builder
 
-Answer nine questions and watch your developer portfolio build itself next to them.
+Answer nine questions and watch your portfolio and CV build themselves next to them. It works for any job, from waiter and courier to nurse, electrician or developer.
 
 **[Open the app →](https://ivelin1204.github.io/Developer-Portfolio-Builder/)**
 
@@ -12,15 +12,16 @@ The builder is a short conversation. Each answer lands on the live preview as a 
 
 ![The builder: questions on the left, live portfolio on the right](docs/builder.png)
 
-1. Name and role
+1. Name, then your field and role
 2. A short bio and an optional photo
-3. Skills, picked from suggestions or typed in
-4. Projects, experience and education
+3. Skills, suggested for your field or typed in
+4. Projects, work samples or achievements (depending on your field), then experience and education
 5. Contact links
 6. A look: template, colour, light or dark mode, and font
 
 ## Features
 
+- **Any profession:** 12 fields and about 140 roles (restaurants and hotels, delivery and transport, retail, health, trades, beauty, education, office, design, tech and more). Skills, examples and wording adapt to the field: a developer lists projects, a designer shows work, a waiter or courier lists achievements
 - **Live preview** that assembles block by block as you answer
 - **Three templates:** Bento (colourful grid), Editorial (huge type) and Minimal
 - **Five colour palettes**, light and dark mode, and four font pairings
@@ -66,7 +67,8 @@ src/
 ├── store.ts              # State, persistence and migration from v2
 ├── types.ts
 ├── i18n.ts              # English and Bulgarian texts
-├── data/options.ts       # Roles, skills, palettes, fonts, templates
+├── data/professions.ts   # Fields, roles, skills and examples in English and Bulgarian
+├── data/options.ts       # Palettes, fonts, templates
 ├── steps/                # The nine questions and their inputs
 ├── builder/              # Conversation, live preview stage, done screen, menu
 ├── portfolio/            # The three portfolio templates

@@ -3,10 +3,15 @@ export type PaletteId = 'flame' | 'iris' | 'sun' | 'sky' | 'mint';
 export type FontId = 'syne' | 'outfit' | 'fraunces' | 'mono';
 export type Mode = 'light' | 'dark';
 export type Lang = 'en' | 'bg';
+export type FieldId =
+  | 'tech' | 'hospitality' | 'transport' | 'retail' | 'health' | 'trades'
+  | 'beauty' | 'education' | 'office' | 'creative' | 'services' | 'student';
 
 export interface Profile {
   name: string;
   role: string;
+  /** Line of work; drives suggestions, examples and how achievements are framed. '' until picked. */
+  field: FieldId | '';
   about: string;
   avatar: string | null;
   email: string;

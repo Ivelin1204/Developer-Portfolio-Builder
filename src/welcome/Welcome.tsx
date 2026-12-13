@@ -11,40 +11,51 @@ import type { PortfolioData } from '../types';
 import { LangSwitch } from '../ui/LangSwitch';
 import { Logo } from '../ui/Logo';
 
-/* The demo answers the reel types in, one step at a time. */
-const demoSteps: ((d: PortfolioData, demo: Dict['demo']) => void)[] = [
-  (d, x) => { d.profile.name = x.name; },
+type Persona = Dict['demo'][number];
+
+/* The demo types in one answer at a time, then moves on to the next person. */
+const demoSteps: ((d: PortfolioData, x: Persona) => void)[] = [
+  (d, x) => { d.profile.name = x.name; d.profile.field = x.field; },
   (d, x) => { d.profile.role = x.role; },
   (d, x) => { d.profile.location = x.location; d.profile.about = x.about; },
-  (d) => { d.skills = ['React', 'TypeScript', 'Figma', 'Node.js', 'CSS']; },
-  (d, x) => { d.projects = [{ id: 'p1', link: 'x', ...x.projects[0] }]; },
-  (d, x) => { d.projects = [...d.projects, { id: 'p2', link: 'x', ...x.projects[1] }]; },
-  (d) => { d.profile.email = 'mira@example.com'; d.profile.github = 'x'; },
+  (d, x) => { d.skills = x.skills; },
+  (d, x) => { d.projects = [{ id: 'p1', link: x.field === 'tech' ? 'x' : '', ...x.projects[0] }]; },
+  (d, x) => { d.projects = [...d.projects, { id: 'p2', link: x.field === 'tech' ? 'x' : '', ...x.projects[1] }]; },
+  (d, x) => { d.profile.email = x.email; d.profile.linkedin = 'x'; },
 ];
 
-function buildDemo(count: number, demo: Dict['demo']): PortfolioData {
+function buildDemo(count: number, persona: Persona): PortfolioData {
   const d = emptyData();
-  demoSteps.slice(0, count).forEach((apply) => apply(d, demo));
+  demoSteps.slice(0, count).forEach((apply) => apply(d, persona));
   return d;
 }
 
 function DemoReel() {
   const reduce = useReducedMotion();
   const [count, setCount] = useState(reduce ? demoSteps.length : 0);
+  const [who, setWho] = useState(0);
   const t = useT();
   const lang = usePortfolioLang();
+  const persona = t.demo[who % t.demo.length];
 
   useEffect(() => {
     if (reduce) return;
     const done = count >= demoSteps.length;
-    const t = setTimeout(() => setCount(done ? 0 : count + 1), done ? 3200 : count === 0 ? 700 : 1050);
+    const t = setTimeout(() => {
+      if (done) {
+        setWho((w) => w + 1);
+        setCount(0);
+      } else {
+        setCount(count + 1);
+      }
+    }, done ? 2800 : count === 0 ? 600 : 950);
     return () => clearTimeout(t);
   }, [count, reduce]);
 
   return (
     <div className="demo" aria-hidden="true">
       <div className="demo-screen">
-        <Portfolio data={buildDemo(count, t.demo)} ghosts lang={lang} />
+        <Portfolio data={buildDemo(count, persona)} ghosts lang={lang} />
       </div>
     </div>
   );

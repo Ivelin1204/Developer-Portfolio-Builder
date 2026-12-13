@@ -2,8 +2,9 @@ import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import { ArrowUpRight, Mail, MapPin, Phone } from 'lucide-react';
 import { useEffect, type CSSProperties, type ReactNode } from 'react';
 import { fontById, paletteById } from '../data/options';
-import { initials, prettyUrl, safeUrl } from '../lib/data';
+import { initials, longestWord, prettyUrl, safeUrl } from '../lib/data';
 import { ensureFont } from '../lib/fonts';
+import { framingOf } from '../data/professions';
 import { DICTS, type Dict } from '../i18n';
 import type { Lang, PortfolioData, Profile } from '../types';
 import './portfolio.css';
@@ -62,6 +63,9 @@ export function portfolioStyle(data: PortfolioData): CSSProperties {
   } as CSSProperties;
 }
 
+/** Passes the longest word's length to CSS, which shrinks the name until that word fits. */
+const fitName = (name: string) => ({ '--name-chars': longestWord(name) }) as CSSProperties;
+
 export function contactItems(p: Profile) {
   const items: { key: string; label: ReactNode; href?: string; icon?: ReactNode }[] = [];
   if (p.email) {
@@ -118,7 +122,7 @@ function Bento({ data, ghosts, pf }: TemplateProps) {
     className: `b-hero ${p.name ? '' : 'is-ghost'}`,
     node: (
       <>
-        <h1 className="pf-name">{p.name || pf.yourName}</h1>
+        <h1 className="pf-name" style={fitName(p.name || pf.yourName)}>{p.name || pf.yourName}</h1>
         <p className="pf-role">{p.role || (ghosts ? pf.whatYouDo : '')}</p>
         {p.location && <p className="pf-loc"><MapPin size={16} /> {p.location}</p>}
       </>
@@ -186,7 +190,7 @@ function Bento({ data, ghosts, pf }: TemplateProps) {
     });
   });
   if (!projects.length && ghosts) {
-    blocks.push({ key: 'project-ghost', className: 'b-project is-ghost', node: <><h3>{pf.projectsGhost}</h3><p>{pf.projectsGhostText}</p></> });
+    blocks.push({ key: 'project-ghost', className: 'b-project is-ghost', node: <><h3>{pf.ghosts[framingOf(p.field)]}</h3><p>{pf.ghostText}</p></> });
   }
 
   if (jobs.length) {
@@ -267,7 +271,7 @@ function Editorial({ data, ghosts, pf }: TemplateProps) {
     <div className="editorial">
       <header className="ed-head">
         <Avatar p={p} className="ed-avatar" />
-        <h1 className={`ed-name ${p.name ? '' : 'is-ghost-text'}`}>{p.name || pf.yourName}</h1>
+        <h1 className={`ed-name ${p.name ? '' : 'is-ghost-text'}`} style={fitName(p.name || pf.yourName)}>{p.name || pf.yourName}</h1>
         <p className="ed-role">
           {p.role || (ghosts ? pf.whatYouDo : '')}
           {p.location && <span>{pf.roleIn(p.location)}</span>}
@@ -280,7 +284,7 @@ function Editorial({ data, ghosts, pf }: TemplateProps) {
           </Row>
         )}
         {projects.length > 0 && (
-          <Row key={"projects"} title={pf.work}>
+          <Row key={"projects"} title={pf.sections[framingOf(p.field)]}>
             {projects.map((pr) => (
               <article key={pr.id} className="ed-project">
                 <h3>
@@ -351,7 +355,7 @@ function Minimal({ data, ghosts, pf }: TemplateProps) {
         {hasContact(p) && <motion.div layout key="contact" {...pop}><ContactList p={p} /></motion.div>}
         {projects.length > 0 && (
           <motion.section layout key="projects" className="mn-section" {...pop}>
-            <h2>{pf.projects}</h2>
+            <h2>{pf.sections[framingOf(p.field)]}</h2>
             {projects.map((pr) => (
               <article key={pr.id} className="mn-item">
                 <div className="mn-item-top">

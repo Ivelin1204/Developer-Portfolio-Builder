@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import { ArrowLeft, CornerDownLeft, Pencil } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useT } from '../i18n';
@@ -62,8 +62,8 @@ export function Conversation() {
                   className={`${i === step ? 'is-now' : ''} ${i <= furthest ? 'is-reached' : ''}`}
                   disabled={i > furthest}
                   aria-current={i === step ? 'step' : undefined}
-                  aria-label={`${s.label(t)}${i > furthest ? ` (${t.progress.notReached})` : ''}`}
-                  title={s.label(t)}
+                  aria-label={`${s.label(t, data)}${i > furthest ? ` (${t.progress.notReached})` : ''}`}
+                  title={s.label(t, data)}
                   onClick={() => goTo(i)}
                 />
               </li>
@@ -100,7 +100,7 @@ export function Conversation() {
                   >
                     {s.question(data, t)}
                   </motion.h1>
-                  {s.helper && <p className="helper">{s.helper(t)}</p>}
+                  {s.helper && <p className="helper">{s.helper(t, data)}</p>}
                   <div className="turn-body">
                     <Body onSubmit={submit} />
                   </div>
@@ -115,7 +115,7 @@ export function Conversation() {
                 type="button"
                 className="turn turn-done"
                 onClick={() => goTo(i)}
-                aria-label={t.turn.edit(s.label(t), summary ?? t.turn.skipped)}
+                aria-label={t.turn.edit(s.label(t, data), summary ?? t.turn.skipped)}
               >
                 <span className="turn-q">{s.question(data, t)}</span>
                 <span className={`bubble ${summary ? '' : 'bubble-skipped'}`}>
@@ -132,21 +132,17 @@ export function Conversation() {
         <button type="button" className="btn btn-ghost" onClick={back}>
           <ArrowLeft size={18} /> {t.common.back}
         </button>
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.button
-            key={primaryLabel}
-            type="button"
-            className={`btn ${def.optional && !complete && !isLast ? 'btn-soft' : 'btn-primary'}`}
-            onClick={submit}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.15 }}
-          >
+        {/* The button itself never unmounts; only its label animates, so it can't go missing mid-transition. */}
+        <button
+          type="button"
+          className={`btn ${def.optional && !complete && !isLast ? 'btn-soft' : 'btn-primary'}`}
+          onClick={submit}
+        >
+          <motion.span key={primaryLabel} initial={reduce ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.16 }}>
             {primaryLabel}
-            {(def.id === 'name' || def.id === 'role') && <kbd aria-hidden="true"><CornerDownLeft size={14} /></kbd>}
-          </motion.button>
-        </AnimatePresence>
+          </motion.span>
+          {(def.id === 'name' || def.id === 'role') && <kbd aria-hidden="true"><CornerDownLeft size={14} /></kbd>}
+        </button>
       </footer>
     </div>
   );

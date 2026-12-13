@@ -84,6 +84,7 @@
 .pf-h { font-size: 1rem; font-weight: 700; opacity: 0.75; }
 
 .b-hero {
+  --hero-w: 54cqi;
   grid-column: span 4;
   min-height: 300px;
   justify-content: flex-end;
@@ -92,11 +93,12 @@
   gap: 10px;
 }
 .pf-name {
-  font-size: clamp(2.6rem, 8.6cqi, 6.4rem);
+  /* --hero-w is the hero's inner width; 0.96em is roughly one wide display character */
+  font-size: clamp(1.8rem, min(8.6cqi, calc(var(--hero-w) / (var(--name-chars, 8) * 0.96))), 6.4rem);
   font-weight: 800;
   line-height: 0.9;
   letter-spacing: -0.035em;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .pf-role { font-size: 1.25rem; font-weight: 700; }
 .pf-loc { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; opacity: 0.8; }
@@ -157,7 +159,7 @@
   .b-hero, .b-about, .bento:not(:has(.b-contact)) .b-about, .b-skills, .b-project, .b-project.b-wide,
   .b-timeline, .bento.has-both .b-timeline { grid-column: span 2; }
   .b-photo, .b-contact { grid-column: span 1; }
-  .b-hero { min-height: 220px; }
+  .b-hero { min-height: 220px; --hero-w: calc(100cqi - 76px); }
   .b-photo .pf-avatar { min-height: 180px; }
   .pf-block { padding: 22px; border-radius: 24px; }
 }
@@ -173,11 +175,11 @@
 .ed-head { display: grid; gap: 18px; padding-bottom: clamp(32px, 6cqi, 64px); }
 .ed-avatar { width: 76px; height: 76px; border-radius: 50%; background: var(--pf-accent); color: var(--pf-on-accent); font-size: 1.6rem; }
 .ed-name {
-  font-size: clamp(3.2rem, 13.5cqi, 10rem);
+  font-size: clamp(2.2rem, min(13.5cqi, calc(86cqi / (var(--name-chars, 8) * 0.96))), 10rem);
   font-weight: 800;
   line-height: 0.86;
   letter-spacing: -0.045em;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .ed-role { font-size: clamp(1.15rem, 2.6cqi, 1.6rem); font-weight: 700; }
 .ed-role span { color: var(--pf-muted); font-weight: 600; }

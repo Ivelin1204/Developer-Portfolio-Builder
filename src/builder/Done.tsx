@@ -1,8 +1,9 @@
 import { motion } from 'motion/react';
+import type { CSSProperties } from 'react';
 import { FileJson, FileText, Pencil } from 'lucide-react';
 import { useT } from '../i18n';
 import { exportFlow, startOverFlow } from '../lib/actions';
-import { firstName } from '../lib/data';
+import { firstName, longestWord } from '../lib/data';
 import { usePortfolio } from '../store';
 import { LangSwitch } from '../ui/LangSwitch';
 import { Logo } from '../ui/Logo';
@@ -30,7 +31,9 @@ export function Done({ onOpenCv }: { onOpenCv: () => void }) {
         </div>
       </header>
       <div className="done-body">
-        <motion.h1 className="done-title" {...rise(0)}>{t.title(first)}</motion.h1>
+        <motion.h1 className="done-title" style={{ '--title-chars': longestWord(t.title(first)) } as CSSProperties} {...rise(0)}>
+          {t.title(first)}
+        </motion.h1>
         <motion.p className="done-lead" {...rise(1)}>
           {t.lead}
         </motion.p>

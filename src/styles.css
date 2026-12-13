@@ -336,6 +336,14 @@ img { max-width: 100%; }
 .chip-picked { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .chip-picked:hover { background: var(--flame); color: var(--ink); border-color: var(--flame); transform: none; }
 
+/* ---------- Role step: field picker ---------- */
+
+.picker { display: grid; gap: 10px; }
+.field-chip svg { flex: none; }
+.field-chip.is-on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.field-chip.is-on:hover { transform: none; }
+.change-field { align-self: center; margin-left: 6px; }
+
 /* ---------- About step ---------- */
 
 .about-step { display: grid; gap: 20px; }
@@ -526,7 +534,8 @@ img { max-width: 100%; }
   margin: 0;
   font-family: var(--display);
   font-weight: 800;
-  font-size: clamp(2.6rem, 5vw, 4.4rem);
+  /* Long names shrink the title so no word is split */
+  font-size: clamp(2rem, min(5vw, calc(min(560px, 86vw) / (var(--title-chars, 10) * 0.95))), 4.4rem);
   line-height: 0.95;
   letter-spacing: -0.04em;
 }

@@ -1,10 +1,11 @@
 import { FONTS, PALETTES, TEMPLATES } from '../data/options';
+import { FIELD_IDS, fieldOfRole } from '../data/professions';
 import type { Design, Education, Experience, PortfolioData, Profile, Project } from '../types';
 
 export const uid = () => Math.random().toString(36).slice(2, 10);
 
 export const emptyProfile = (): Profile => ({
-  name: '', role: '', about: '', avatar: null,
+  name: '', role: '', field: '', about: '', avatar: null,
   email: '', phone: '', location: '', website: '', github: '', linkedin: '',
 });
 
@@ -44,11 +45,18 @@ export function normalizeData(input: unknown): PortfolioData {
   const base = defaultDesign();
 
   const avatar = str(p.avatar);
+  const role = str(p.role) || str(p.jobTitle);
+  // Data saved before fields existed came from the developer-only version of the app,
+  // so a role that is not in the catalogue is treated as a tech role there.
+  const field = 'field' in p
+    ? oneOf(p.field, ['', ...FIELD_IDS] as const, '')
+    : fieldOfRole(role) || (role ? 'tech' : '');
 
   return {
     profile: {
       name: str(p.name),
-      role: str(p.role) || str(p.jobTitle),
+      role,
+      field,
       about: str(p.about),
       avatar: avatar.startsWith('data:image/') ? avatar : null,
       email: str(p.email),
@@ -112,3 +120,9 @@ export function initials(name: string): string {
 }
 
 export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? '';
+
+/**
+ * Length of the longest word, used to size big names so every word fits on one line.
+ * Wide display fonts (Syne, Unbounded) would otherwise break long surnames mid-word.
+ */
+export const longestWord = (text: string) => Math.max(4, ...text.trim().split(/\s+/).map((w) => w.length));

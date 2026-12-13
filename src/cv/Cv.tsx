@@ -6,6 +6,7 @@ import { fontById, paletteById } from '../data/options';
 import { prettyUrl } from '../lib/data';
 import { ensureFont } from '../lib/fonts';
 import { usePortfolio, usePortfolioData } from '../store';
+import { framingOf } from '../data/professions';
 import { DICTS, usePortfolioLang, useT } from '../i18n';
 import type { Lang, PortfolioData } from '../types';
 import './cv.css';
@@ -55,7 +56,7 @@ export function CvDocument({ data, lang }: { data: PortfolioData; lang: Lang }) 
           )}
           {projects.length > 0 && (
             <section>
-              <h2>{pf.projects}</h2>
+              <h2>{pf.sections[framingOf(p.field)]}</h2>
               {projects.map((x) => (
                 <div key={x.id} className="cv-entry">
                   <div className="cv-entry-top"><strong>{x.title}</strong>{x.link && <span>{prettyUrl(x.link)}</span>}</div>
