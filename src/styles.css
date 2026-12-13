@@ -201,7 +201,7 @@ img { max-width: 100%; }
   rotate: -1.5deg;
   box-shadow: 14px 14px 0 var(--accent);
 }
-.demo-screen { height: 100%; border-radius: 26px; overflow: hidden; pointer-events: none; }
+.demo-screen { position: relative; height: 100%; border-radius: 26px; overflow: hidden; pointer-events: none; }
 .demo-screen .pf { height: 100%; }
 
 /* ---------- Builder layout ---------- */
@@ -532,6 +532,7 @@ img { max-width: 100%; }
 .stage-close { display: none; }
 .stage-frame { flex: 1; min-height: 0; padding: 0 12px 12px; }
 .stage-screen, .stage-cv {
+  position: relative;
   height: 100%;
   overflow-y: auto;
   border-radius: 22px;

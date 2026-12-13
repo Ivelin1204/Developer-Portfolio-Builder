@@ -5,6 +5,10 @@
    ========================================================= */
 
 .pf {
+  /* Blocks that animate out are lifted out of the layout (AnimatePresence "popLayout")
+     and positioned absolutely. They must be positioned inside the portfolio, or they
+     escape the frame's clipping and stretch the whole page for a moment. */
+  position: relative;
   container-type: inline-size;
   background: var(--pf-bg);
   color: var(--pf-text);
@@ -64,6 +68,7 @@
 /* ---------------- Bento ---------------- */
 
 .bento {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   grid-auto-flow: dense;
@@ -171,7 +176,7 @@
 
 /* ---------------- Editorial ---------------- */
 
-.editorial { padding: clamp(28px, 6cqi, 72px); }
+.editorial { position: relative; padding: clamp(28px, 6cqi, 72px); }
 .ed-head { display: grid; gap: 18px; padding-bottom: clamp(32px, 6cqi, 64px); }
 .ed-avatar { width: 76px; height: 76px; border-radius: 50%; background: var(--pf-accent); color: var(--pf-on-accent); font-size: 1.6rem; }
 .ed-name {
@@ -218,6 +223,7 @@
 /* ---------------- Minimal ---------------- */
 
 .minimal {
+  position: relative;
   max-width: 660px;
   margin: 0 auto;
   padding: clamp(32px, 7cqi, 80px) 24px;
