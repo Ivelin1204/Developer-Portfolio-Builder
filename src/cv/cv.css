@@ -1,0 +1,91 @@
+/* ---------- The A4 CV page ---------- */
+
+.cv {
+  width: 794px;
+  min-height: 1123px;
+  padding: 56px 60px;
+  background: #fff;
+  color: #1c1a26;
+  font-family: "Manrope Variable", system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.55;
+  box-sizing: border-box;
+}
+.cv h1, .cv h2 { font-family: var(--cv-display); margin: 0; }
+.cv p { margin: 0; }
+
+.cv-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
+.cv-head h1 { font-size: 40px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+.cv-role { font-size: 17px; font-weight: 700; margin-top: 8px; color: #4b4760; }
+.cv-photo { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; flex: none; }
+
+.cv-contacts {
+  list-style: none;
+  margin: 20px 0 0;
+  padding: 14px 0;
+  border-top: 3px solid var(--cv-accent);
+  border-bottom: 1px solid #e4e1ee;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+  font-weight: 600;
+  color: #4b4760;
+}
+
+.cv-cols { display: grid; grid-template-columns: 1fr 200px; gap: 40px; margin-top: 28px; }
+.cv-main, .cv-side { display: grid; gap: 26px; align-content: start; }
+.cv h2 { font-size: 15px; font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+.cv h2::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--cv-accent); }
+.cv-entry { display: grid; gap: 3px; margin-bottom: 14px; break-inside: avoid; }
+.cv-entry-top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.cv-entry-top span { color: #6e6889; font-weight: 600; font-size: 12px; white-space: nowrap; }
+.cv-entry p { color: #3d3a4c; }
+.cv-tech { color: #6e6889 !important; font-size: 12px; font-weight: 600; }
+.cv-skills { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.cv-skills li { padding: 3px 10px; border-radius: 999px; background: #f1eff8; font-weight: 700; font-size: 12px; }
+
+/* ---------- Preview + modal ---------- */
+
+.cv-preview { position: relative; width: 100%; overflow: hidden; }
+.cv-paper { width: 794px; transform-origin: top left; box-shadow: 0 30px 60px -30px rgba(23, 20, 42, 0.5); border-radius: 4px; overflow: hidden; }
+
+.cv-scrim { align-items: flex-start; overflow-y: auto; padding: 32px 16px; }
+.cv-modal {
+  width: min(880px, 100%);
+  background: var(--paper);
+  border-radius: 32px;
+  overflow: hidden;
+  margin: auto;
+}
+.cv-modal-bar {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  grid-template-areas: "title btn close" "sub btn close";
+  align-items: center;
+  gap: 2px 14px;
+  padding: 22px 24px 18px 32px;
+}
+.cv-modal-bar h2 { grid-area: title; font-family: var(--display); font-size: 1.6rem; margin: 0; }
+.cv-modal-bar p { grid-area: sub; margin: 0; color: var(--muted); }
+.cv-modal-bar .btn { grid-area: btn; }
+.cv-modal-bar .icon-btn { grid-area: close; }
+.cv-modal-body { padding: 8px 32px 32px; }
+
+@media (max-width: 600px) {
+  .cv-modal-bar { grid-template-columns: 1fr auto; grid-template-areas: "title close" "sub sub" "btn btn"; padding: 20px; }
+  .cv-modal-bar .btn { margin-top: 12px; justify-content: center; }
+  .cv-modal-body { padding: 4px 16px 20px; }
+}
+
+/* ---------- Printing ---------- */
+
+#print-root { display: none; }
+
+@media print {
+  @page { size: A4; margin: 0; }
+  html, body { background: #fff !important; }
+  body > *:not(#print-root) { display: none !important; }
+  #print-root { display: block; }
+  #print-root .cv { min-height: auto; width: 210mm; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

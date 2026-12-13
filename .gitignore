@@ -10,3 +10,7 @@ Thumbs.db
 # Dependencies / logs
 node_modules/
 *.log
+
+# Build output
+dist/
+*.tsbuildinfo

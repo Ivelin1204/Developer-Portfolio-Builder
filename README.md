@@ -1,54 +1,79 @@
 # Portfolio Builder
 
-Create a clean developer portfolio in your browser, with a live preview as you type.
+Answer nine questions and watch your developer portfolio build itself next to them.
 
-**[Live demo →](https://ivelin1204.github.io/Developer-Portfolio-Builder/)**
+**[Open the app →](https://ivelin1204.github.io/Developer-Portfolio-Builder/)**
 
-![Portfolio Builder screenshot](assets/screenshot.png)
+![Portfolio Builder start screen](docs/screenshot.png)
+
+## How it works
+
+The builder is a short conversation. Each answer lands on the live preview as a new block, and you can click any earlier answer to change it.
+
+![The builder: questions on the left, live portfolio on the right](docs/builder.png)
+
+1. Name and role
+2. A short bio and an optional photo
+3. Skills, picked from suggestions or typed in
+4. Projects, experience and education
+5. Contact links
+6. A look: template, colour, light or dark mode, and font
 
 ## Features
 
-- **Live preview.** The portfolio updates as you type.
-- **Themes and modes.** Pick from 8 colour themes, light or dark mode, or set a custom accent colour.
-- **Three layouts:** Classic, Sidebar and Minimal.
-- **Fonts.** Choose System, Poppins, Merriweather or JetBrains Mono.
-- **Section order.** Move About, Skills, Projects, Experience, Education and Contact up or down.
-- **Autocomplete** for job titles and skills.
-- **Profile photo.** Uploads are resized automatically to keep storage small.
-- **Private by design.** Everything is saved in your browser's `localStorage`. There is no account, no server and no tracking.
+- **Live preview** that assembles block by block as you answer
+- **Three templates:** Bento (colourful grid), Editorial (huge type) and Minimal
+- **Five colour palettes**, light and dark mode, and four font pairings
+- **PDF CV:** the same answers as a clean one-page A4 CV
+- **Import and export:** save your answers as JSON and continue on another device
+- **Private:** everything stays in your browser's `localStorage`, with no account and no server
+- **Works on phones**, with a full-screen preview
+- Data from the previous version of the app is carried over automatically
+
+![The CV view](docs/cv.png)
 
 ## Tech stack
 
-Plain HTML, CSS and JavaScript, with no frameworks and no build step.
+- [React 19](https://react.dev) + TypeScript, built with [Vite](https://vite.dev)
+- [Motion](https://motion.dev) for layout and spring animations
+- [Zustand](https://zustand.docs.pmnd.rs) for state, saved to `localStorage`
+- Self-hosted fonts via [Fontsource](https://fontsource.org): Syne, Manrope, Outfit, Fraunces, Space Grotesk and Space Mono
+- [Lucide](https://lucide.dev) icons
 
-## Getting started
+## Run locally
 
 ```bash
 git clone https://github.com/Ivelin1204/Developer-Portfolio-Builder.git
 cd Developer-Portfolio-Builder
+npm install
+npm run dev
 ```
 
-Then open `index.html` in your browser, or serve the folder locally:
+Other scripts:
 
 ```bash
-npx serve .
+npm run build     # type-check and build to dist/
+npm run preview   # serve the production build
+npm run lint      # lint with oxlint
 ```
 
 ## Project structure
 
 ```
-├── index.html          # App markup
-├── css/
-│   └── style.css       # App and portfolio styles
-├── js/
-│   └── script.js       # State, form bindings and preview rendering
-├── assets/
-│   ├── favicon.svg
-│   └── screenshot.png
-└── .github/workflows/
-    └── pages.yml       # Deploys to GitHub Pages on every push to main
+src/
+├── App.tsx               # Screens: welcome, builder, done
+├── store.ts              # State, persistence and migration from v2
+├── types.ts
+├── data/options.ts       # Roles, skills, palettes, fonts, templates
+├── steps/                # The nine questions and their inputs
+├── builder/              # Conversation, live preview stage, done screen, menu
+├── portfolio/            # The three portfolio templates
+├── cv/                   # A4 CV, preview and print styles
+├── welcome/              # Start screen with the animated demo
+├── lib/                  # Data helpers, file import/export, image resizing, fonts
+└── ui/                   # Fields, dialogs, toasts, logo
 ```
 
 ## Deployment
 
-The site deploys to GitHub Pages automatically through GitHub Actions whenever `main` is updated.
+Every push to `main` builds the app and deploys it to GitHub Pages through GitHub Actions (`.github/workflows/pages.yml`).

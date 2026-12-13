@@ -1,0 +1,58 @@
+export type TemplateId = 'bento' | 'editorial' | 'minimal';
+export type PaletteId = 'flame' | 'iris' | 'sun' | 'sky' | 'mint';
+export type FontId = 'syne' | 'outfit' | 'fraunces' | 'mono';
+export type Mode = 'light' | 'dark';
+
+export interface Profile {
+  name: string;
+  role: string;
+  about: string;
+  avatar: string | null;
+  email: string;
+  phone: string;
+  location: string;
+  website: string;
+  github: string;
+  linkedin: string;
+}
+
+export interface Project {
+  id: string;
+  title: string;
+  description: string;
+  tech: string;
+  link: string;
+}
+
+export interface Experience {
+  id: string;
+  role: string;
+  company: string;
+  period: string;
+  description: string;
+}
+
+export interface Education {
+  id: string;
+  school: string;
+  degree: string;
+  period: string;
+}
+
+export interface Design {
+  template: TemplateId;
+  palette: PaletteId;
+  mode: Mode;
+  font: FontId;
+}
+
+export interface PortfolioData {
+  profile: Profile;
+  skills: string[];
+  projects: Project[];
+  experience: Experience[];
+  education: Education[];
+  design: Design;
+}
+
+export type ListKey = 'projects' | 'experience' | 'education';

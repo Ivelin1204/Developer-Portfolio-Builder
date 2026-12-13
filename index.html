@@ -1,179 +1,23 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Portfolio Builder — Create a developer portfolio in minutes</title>
-<meta name="description" content="Build a clean developer portfolio in your browser with a live preview, themes, layouts and custom fonts. No sign-up, your data stays on your device." />
-<meta name="theme-color" content="#4f46e5" />
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Portfolio Builder — answer a few questions, get a portfolio</title>
+    <meta name="description" content="Build a bold developer portfolio by answering a few questions. Live preview, three templates, PDF CV export. No sign-up, your data stays on your device." />
+    <meta name="theme-color" content="#FF5A36" />
 
-<meta property="og:type" content="website" />
-<meta property="og:title" content="Portfolio Builder" />
-<meta property="og:description" content="Build a clean developer portfolio in your browser with a live preview, themes and layouts." />
-<meta property="og:url" content="https://ivelin1204.github.io/Developer-Portfolio-Builder/" />
-<meta property="og:image" content="https://ivelin1204.github.io/Developer-Portfolio-Builder/assets/screenshot.png" />
-<meta name="twitter:card" content="summary_large_image" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Portfolio Builder" />
+    <meta property="og:description" content="Answer a few questions and watch your developer portfolio build itself." />
+    <meta property="og:url" content="https://ivelin1204.github.io/Developer-Portfolio-Builder/" />
+    <meta property="og:image" content="https://ivelin1204.github.io/Developer-Portfolio-Builder/og.png" />
+    <meta name="twitter:card" content="summary_large_image" />
 
-<link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
-<link rel="stylesheet" href="css/style.css" />
-<script src="js/script.js" defer></script>
-</head>
-<body>
-
-<header class="app-header">
-  <h1>Portfolio Builder</h1>
-  <div class="app-header-actions">
-    <button id="clearDataBtn" class="btn btn-ghost" type="button">Clear all data</button>
-  </div>
-</header>
-
-<main class="layout">
-
-  <!-- ============ FORM PANE ============ -->
-  <section class="pane form-pane" aria-label="Portfolio information form">
-
-    <div class="field-group">
-      <h2>Design</h2>
-
-      <div class="field">
-        <span>Theme</span>
-        <div id="themeSwatches" class="theme-swatches"></div>
-      </div>
-
-      <div class="field">
-        <span>Mode</span>
-        <div class="segmented" id="modeToggle">
-          <button type="button" class="segmented-btn" data-mode="light">☀️ Light</button>
-          <button type="button" class="segmented-btn" data-mode="dark">🌙 Dark</button>
-        </div>
-      </div>
-
-      <div class="field">
-        <span>Accent color</span>
-        <div class="accent-row">
-          <input type="color" id="accentColorPicker" />
-          <button type="button" class="btn btn-ghost btn-small" id="resetAccentBtn">Reset to theme</button>
-        </div>
-      </div>
-
-      <div class="field">
-        <span>Layout</span>
-        <div class="segmented segmented-3" id="layoutToggle">
-          <button type="button" class="segmented-btn" data-layout="classic">Classic</button>
-          <button type="button" class="segmented-btn" data-layout="sidebar">Sidebar</button>
-          <button type="button" class="segmented-btn" data-layout="minimal">Minimal</button>
-        </div>
-      </div>
-
-      <label class="field">
-        <span>Font</span>
-        <select id="fontSelect">
-          <option value="system">System Default</option>
-          <option value="poppins">Poppins</option>
-          <option value="merriweather">Merriweather (Serif)</option>
-          <option value="jetbrains">JetBrains Mono</option>
-        </select>
-      </label>
-
-      <div class="field">
-        <span>Section order</span>
-        <div id="sectionOrderList" class="section-order-list"></div>
-      </div>
-    </div>
-
-    <div class="field-group">
-      <h2>Profile</h2>
-
-      <label class="avatar-upload">
-        <img id="avatarPreview" src="" alt="" class="avatar-img hidden" />
-        <span id="avatarPlaceholder" class="avatar-placeholder">+ Photo</span>
-        <input type="file" id="profilePicture" accept="image/*" hidden />
-      </label>
-      <button id="removeAvatarBtn" class="btn btn-ghost btn-small hidden" type="button">Remove photo</button>
-
-      <label class="field">
-        <span>Name</span>
-        <input type="text" data-field="name" placeholder="Jane Doe" />
-      </label>
-
-      <label class="field">
-        <span>Job title</span>
-        <div class="autocomplete" id="jobTitleAutocomplete">
-          <input type="text" data-field="jobTitle" placeholder="Full-Stack Developer" autocomplete="off" />
-          <ul class="suggestions-menu hidden" id="jobTitleSuggestions"></ul>
-        </div>
-      </label>
-
-      <label class="field">
-        <span>About me</span>
-        <textarea data-field="about" rows="4" placeholder="A short bio about yourself..."></textarea>
-      </label>
-    </div>
-
-    <div class="field-group">
-      <h2>Contact</h2>
-      <label class="field">
-        <span>Email</span>
-        <input type="email" data-field="email" placeholder="jane@example.com" />
-      </label>
-      <label class="field">
-        <span>Phone</span>
-        <input type="text" data-field="phone" placeholder="+1 555 123 4567" />
-      </label>
-      <label class="field">
-        <span>Location</span>
-        <input type="text" data-field="location" placeholder="City, Country" />
-      </label>
-      <label class="field">
-        <span>GitHub URL</span>
-        <input type="url" data-field="github" placeholder="https://github.com/username" />
-      </label>
-      <label class="field">
-        <span>LinkedIn URL</span>
-        <input type="url" data-field="linkedin" placeholder="https://linkedin.com/in/username" />
-      </label>
-    </div>
-
-    <div class="field-group">
-      <div class="field-group-header">
-        <h2>Skills</h2>
-        <button class="btn btn-small" type="button" data-add="skills">+ Add skill</button>
-      </div>
-      <div id="skillsList" class="repeatable-list"></div>
-    </div>
-
-    <div class="field-group">
-      <div class="field-group-header">
-        <h2>Projects</h2>
-        <button class="btn btn-small" type="button" data-add="projects">+ Add project</button>
-      </div>
-      <div id="projectsList" class="repeatable-list"></div>
-    </div>
-
-    <div class="field-group">
-      <div class="field-group-header">
-        <h2>Experience</h2>
-        <button class="btn btn-small" type="button" data-add="experience">+ Add experience</button>
-      </div>
-      <div id="experienceList" class="repeatable-list"></div>
-    </div>
-
-    <div class="field-group">
-      <div class="field-group-header">
-        <h2>Education</h2>
-        <button class="btn btn-small" type="button" data-add="education">+ Add education</button>
-      </div>
-      <div id="educationList" class="repeatable-list"></div>
-    </div>
-
-  </section>
-
-  <!-- ============ PREVIEW PANE ============ -->
-  <section class="pane preview-pane" aria-label="Live portfolio preview">
-    <div id="preview" class="portfolio"></div>
-  </section>
-
-</main>
-
-</body>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
 </html>
