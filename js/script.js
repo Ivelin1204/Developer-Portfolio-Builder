@@ -1,3 +1,8 @@
+/**
+ * Portfolio Builder
+ * Form-driven developer portfolio generator with live preview.
+ * All data is stored locally in the browser (localStorage).
+ */
 'use strict';
 
 const STORAGE_KEY = 'portfolioBuilderData';
@@ -143,7 +148,11 @@ function loadState() {
 }
 
 function saveState() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (err) {
+    console.warn('Could not save portfolio data (storage full?)', err);
+  }
 }
 
 function escapeHtml(str) {
@@ -455,6 +464,35 @@ function bindRepeatableEvents() {
 
 /* ---------- Avatar ---------- */
 
+const AVATAR_MAX_SIZE = 400;
+
+/**
+ * Downscale an uploaded image so the data URL stays small enough for localStorage.
+ * @param {File} file
+ * @param {number} maxSize - longest edge in pixels
+ * @returns {Promise<string>} JPEG data URL
+ */
+function resizeImage(file, maxSize) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => {
+      const scale = Math.min(1, maxSize / Math.max(image.width, image.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(image.width * scale);
+      canvas.height = Math.round(image.height * scale);
+      canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL('image/jpeg', 0.85));
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('Invalid image'));
+    };
+    image.src = url;
+  });
+}
+
 function bindAvatar() {
   const input = document.getElementById('profilePicture');
   const uploadLabel = document.querySelector('.avatar-upload');
@@ -478,14 +516,15 @@ function bindAvatar() {
   input.addEventListener('change', () => {
     const file = input.files[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      state.avatar = reader.result;
+    resizeImage(file, AVATAR_MAX_SIZE).then((dataUrl) => {
+      state.avatar = dataUrl;
       saveState();
       refresh();
       renderPreview();
-    };
-    reader.readAsDataURL(file);
+    }).catch(() => {
+      alert('Could not read this image. Please try another file.');
+      input.value = '';
+    });
   });
 
   removeBtn.addEventListener('click', () => {
@@ -671,6 +710,18 @@ function initials(name) {
   return name.trim().split(/\s+/).slice(0, 2).map((p) => p[0]?.toUpperCase() ?? '').join('') || '?';
 }
 
+function buildContactLinks(s) {
+  const external = (url, label) =>
+    `<a href="${escapeHtml(safeUrl(url))}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+  const links = [];
+  if (s.email) links.push(`<a href="mailto:${escapeHtml(s.email)}">${escapeHtml(s.email)}</a>`);
+  if (s.phone) links.push(`<span>${escapeHtml(s.phone)}</span>`);
+  if (s.location) links.push(`<span>${escapeHtml(s.location)}</span>`);
+  if (s.github) links.push(external(s.github, 'GitHub'));
+  if (s.linkedin) links.push(external(s.linkedin, 'LinkedIn'));
+  return links;
+}
+
 function renderPreview() {
   const s = state;
   const preview = document.getElementById('preview');
@@ -690,8 +741,10 @@ function renderPreview() {
     return;
   }
 
+  const contactLinks = buildContactLinks(s);
+
   const avatarHtml = s.avatar
-    ? `<img class="avatar-img" src="${s.avatar}" alt="${escapeHtml(s.name)}" />`
+    ? `<img class="avatar-img" src="${escapeHtml(s.avatar)}" alt="${escapeHtml(s.name)}" />`
     : `<div class="avatar-placeholder-lg">${escapeHtml(initials(s.name || '?'))}</div>`;
 
   const sectionHtml = {
@@ -736,29 +789,14 @@ function renderPreview() {
           </div>`).join('')}</div>`
       : '',
 
-    contact: (() => {
-      const parts = [];
-      if (s.email) parts.push(`<a href="mailto:${escapeHtml(s.email)}">${escapeHtml(s.email)}</a>`);
-      if (s.phone) parts.push(`<span>${escapeHtml(s.phone)}</span>`);
-      if (s.location) parts.push(`<span>${escapeHtml(s.location)}</span>`);
-      if (s.github) parts.push(`<a href="${escapeHtml(safeUrl(s.github))}" target="_blank" rel="noopener noreferrer">GitHub</a>`);
-      if (s.linkedin) parts.push(`<a href="${escapeHtml(safeUrl(s.linkedin))}" target="_blank" rel="noopener noreferrer">LinkedIn</a>`);
-      return parts.length
-        ? `<div class="portfolio-section"><h3>Contact</h3><div class="portfolio-contact">${parts.join('')}</div></div>`
-        : '';
-    })()
+    contact: contactLinks.length
+      ? `<div class="portfolio-section"><h3>Contact</h3><div class="portfolio-contact">${contactLinks.join('')}</div></div>`
+      : ''
   };
 
   const orderedIds = s.design.sectionOrder.filter((id) => sectionHtml[id]);
 
   if (s.design.layout === 'sidebar') {
-    const sidebarContact = [];
-    if (s.email) sidebarContact.push(`<a href="mailto:${escapeHtml(s.email)}">${escapeHtml(s.email)}</a>`);
-    if (s.phone) sidebarContact.push(`<span>${escapeHtml(s.phone)}</span>`);
-    if (s.location) sidebarContact.push(`<span>${escapeHtml(s.location)}</span>`);
-    if (s.github) sidebarContact.push(`<a href="${escapeHtml(safeUrl(s.github))}" target="_blank" rel="noopener noreferrer">GitHub</a>`);
-    if (s.linkedin) sidebarContact.push(`<a href="${escapeHtml(safeUrl(s.linkedin))}" target="_blank" rel="noopener noreferrer">LinkedIn</a>`);
-
     const mainSections = orderedIds.filter((id) => id !== 'contact').map((id) => sectionHtml[id]).join('');
 
     preview.innerHTML = `
@@ -767,7 +805,7 @@ function renderPreview() {
           ${avatarHtml}
           <h2>${escapeHtml(s.name) || 'Your Name'}</h2>
           ${s.jobTitle ? `<p class="job-title">${escapeHtml(s.jobTitle)}</p>` : ''}
-          ${sidebarContact.length ? `<div class="sidebar-contact">${sidebarContact.join('')}</div>` : ''}
+          ${contactLinks.length ? `<div class="sidebar-contact">${contactLinks.join('')}</div>` : ''}
         </aside>
         <div class="portfolio-main">${mainSections}</div>
       </div>
