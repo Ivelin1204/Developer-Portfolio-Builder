@@ -10,7 +10,7 @@ export const emptyProfile = (): Profile => ({
 });
 
 export const defaultDesign = (): Design => ({
-  template: 'bento', palette: 'flame', mode: 'light', font: 'syne', lang: 'auto',
+  template: 'bento', palette: 'iris', mode: 'light', font: 'syne', lang: 'auto',
 });
 
 export const emptyData = (): PortfolioData => ({
