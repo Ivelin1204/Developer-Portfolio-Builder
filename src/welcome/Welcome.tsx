@@ -1,9 +1,9 @@
 import { motion, useReducedMotion } from 'motion/react';
 import { FileUp } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { useT, usePortfolioLang, type Dict } from '../i18n';
 import { importFlow, startOverFlow } from '../lib/actions';
-import { emptyData, firstName, hasAnyContent } from '../lib/data';
+import { emptyData, firstName, hasAnyContent, longestWord } from '../lib/data';
 import { Portfolio } from '../portfolio/Portfolio';
 import { STEPS } from '../steps/registry';
 import { usePortfolio, usePortfolioData } from '../store';
@@ -86,7 +86,7 @@ export function Welcome() {
 
       <main className="welcome-main">
         <div className="welcome-copy">
-          <motion.h1 className="welcome-title"
+          <motion.h1 className="welcome-title" style={{ '--title-chars': longestWord(t.title) } as CSSProperties}
             initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }}
             transition={{ type: 'spring', stiffness: 160, damping: 22 }}>
             {t.title}
