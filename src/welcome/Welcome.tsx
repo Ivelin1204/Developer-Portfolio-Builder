@@ -10,6 +10,7 @@ import { usePortfolio, usePortfolioData } from '../store';
 import type { PortfolioData } from '../types';
 import { LangSwitch } from '../ui/LangSwitch';
 import { useIntro } from '../intro/Intro';
+import { aiEnabled } from '../lib/ai';
 import { Logo } from '../ui/Logo';
 import { SplitReveal } from '../ui/SplitReveal';
 
@@ -108,7 +109,7 @@ export function Welcome() {
             play={play}
           />
           <motion.p className="welcome-lead" {...rise(0.55)}>
-            <span className="lead-long">{t.lead}</span>
+            <span className="lead-long">{aiEnabled ? t.leadAI : t.lead}</span>
             <span className="lead-short">{t.leadShort}</span>
           </motion.p>
           <motion.div className="welcome-cta" {...rise(0.68)}>

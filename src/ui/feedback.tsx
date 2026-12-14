@@ -5,21 +5,28 @@ import { useT } from '../i18n';
 
 /* ---------- Toasts ---------- */
 
-interface Toast { id: number; text: string; tone: 'ok' | 'error' }
-interface ToastState { toasts: Toast[]; push: (text: string, tone?: Toast['tone']) => void; drop: (id: number) => void }
+/** An optional button in the toast, e.g. "Undo" after an AI edit. */
+export interface ToastAction { label: string; run: () => void }
+interface Toast { id: number; text: string; tone: 'ok' | 'error'; action?: ToastAction }
+interface ToastState {
+  toasts: Toast[];
+  push: (text: string, tone?: Toast['tone'], action?: ToastAction) => void;
+  drop: (id: number) => void;
+}
 
 let seq = 0;
 const useToasts = create<ToastState>((set) => ({
   toasts: [],
-  push: (text, tone = 'ok') => {
+  push: (text, tone = 'ok', action) => {
     const id = ++seq;
-    set((s) => ({ toasts: [...s.toasts, { id, text, tone }] }));
-    setTimeout(() => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), 4200);
+    set((s) => ({ toasts: [...s.toasts, { id, text, tone, action }] }));
+    // Toasts with an action stay longer so there is time to use it.
+    setTimeout(() => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), action ? 8000 : 4200);
   },
   drop: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
 }));
 
-export const toast = (text: string, tone?: Toast['tone']) => useToasts.getState().push(text, tone);
+export const toast = (text: string, tone?: Toast['tone'], action?: ToastAction) => useToasts.getState().push(text, tone, action);
 
 export function Toasts() {
   const { toasts, drop } = useToasts();
@@ -27,9 +34,8 @@ export function Toasts() {
     <div className="toasts" role="status" aria-live="polite">
       <AnimatePresence>
         {toasts.map((t) => (
-          <motion.button
+          <motion.div
             key={t.id}
-            type="button"
             className={`toast toast-${t.tone}`}
             onClick={() => drop(t.id)}
             initial={{ opacity: 0, y: 16, scale: 0.96 }}
@@ -37,8 +43,14 @@ export function Toasts() {
             exit={{ opacity: 0, y: 8, scale: 0.96 }}
             transition={{ type: 'spring', stiffness: 420, damping: 32 }}
           >
-            {t.text}
-          </motion.button>
+            <span>{t.text}</span>
+            {t.action && (
+              <button type="button" className="toast-action"
+                onClick={(e) => { e.stopPropagation(); t.action!.run(); drop(t.id); }}>
+                {t.action.label}
+              </button>
+            )}
+          </motion.div>
         ))}
       </AnimatePresence>
     </div>

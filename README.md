@@ -34,6 +34,10 @@ The builder is a short conversation. Each answer lands on the live preview as a 
 
 ![The CV view](docs/cv.png)
 
+## AI helper (optional)
+
+With the AI helper switched on, the builder can write a bio from a few words (in three tones), turn everyday tasks into concrete achievements by asking a couple of questions, suggest skills from what you wrote, and polish any text. It runs through a small Cloudflare Worker that keeps the Gemini API key secret; see [`worker/README.md`](worker/README.md). Without it, the site works exactly the same, just without the AI buttons.
+
 ## Tech stack
 
 - [React 19](https://react.dev) + TypeScript, built with [Vite](https://vite.dev)

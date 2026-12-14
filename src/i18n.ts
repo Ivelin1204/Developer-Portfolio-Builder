@@ -37,6 +37,7 @@ const en = {
   logo: { name: 'Portfolio Builder', home: 'Portfolio Builder, back to start' },
   welcome: {
     title: 'Answer nine questions. Get a portfolio.',
+    leadAI: 'Type your answers and watch your portfolio build itself next to them. It works for any job, from waiter to developer. When you are done, download it as a one-page PDF CV. No account. Your answers stay in your browser; only text you send to the AI helper leaves it.',
     leadShort: 'Answer, and watch your portfolio build itself. Works for any job, with a PDF CV at the end.',
     lead: 'Type your answers and watch your portfolio build itself next to them. It works for any job, from waiter to developer. When you are done, download it as a one-page PDF CV. No account, and nothing leaves your browser.',
     start: 'Start building',
@@ -235,6 +236,9 @@ const en = {
     'no-data': 'No portfolio data was found in this file.',
     'not-image': 'Choose an image file (JPG, PNG or WebP).',
     'broken-image': 'This image could not be opened. Try a JPG or PNG.',
+    'ai-busy': 'The AI helper is busy right now. Try again in a minute.',
+    'ai-offline': 'Could not reach the AI helper. Check your internet connection.',
+    'ai-failed': 'The AI helper could not answer this time. Try again.',
   } as Record<string, string>,
   /* Labels printed on the portfolio and the CV */
   pf: {
@@ -290,6 +294,39 @@ const en = {
       email: 'elena@example.com', field: 'transport',
     },
   ] as Persona[],
+  /* The AI helper (only shown when the helper is set up) */
+  ai: {
+    privacy: 'What you type here is sent to Google Gemini to write the text.',
+    working: 'Writing…',
+    thinking: 'Thinking…',
+    retry: 'Try again',
+    undo: 'Undo',
+    bio: {
+      open: 'Write it with AI',
+      notesLabel: 'Tell me in a few words',
+      notesPlaceholder: 'Waiter for 5 years, I love people and busy nights',
+      write: 'Write my bio',
+      use: 'Use this',
+      tones: { formal: 'Formal', warm: 'Warm', short: 'Short' } as Record<string, string>,
+      used: 'Bio added',
+    },
+    highlight: {
+      open: 'Help me with AI',
+      intro: 'Answer what you can. Skip anything you are not sure about.',
+      write: 'Write the achievement',
+      done: 'Achievement written',
+    },
+    skills: {
+      open: 'Suggest skills from my answers',
+      title: 'From what you wrote',
+      addAll: 'Add all',
+      none: 'No new skills found in your answers yet. Add more about your work first.',
+    },
+    polish: {
+      button: 'Polish the text',
+      done: 'Text polished',
+    },
+  },
 };
 
 export type Dict = typeof en;
@@ -311,6 +348,7 @@ const bg: Dict = {
   logo: { name: 'Portfolio Builder', home: 'Portfolio Builder, към началото' },
   welcome: {
     title: 'Девет въпроса. Готово портфолио.',
+    leadAI: 'Пиши отговорите си и гледай как портфолиото ти се сглобява до тях. Става за всяка професия, от сервитьор до програмист. Накрая го свали като CV на една страница в PDF. Без регистрация. Отговорите ти остават в браузъра; излиза само текстът, който сам изпратиш към AI помощника.',
     leadShort: 'Отговаряш и портфолиото ти се сглобява само. За всяка професия, с CV в PDF накрая.',
     lead: 'Пиши отговорите си и гледай как портфолиото ти се сглобява до тях. Става за всяка професия, от сервитьор до програмист. Накрая го свали като CV на една страница в PDF. Без регистрация, и нищо не напуска браузъра ти.',
     start: 'Започни',
@@ -507,6 +545,9 @@ const bg: Dict = {
     'no-data': 'Във файла няма данни за портфолио.',
     'not-image': 'Избери изображение (JPG, PNG или WebP).',
     'broken-image': 'Снимката не може да се отвори. Опитай с JPG или PNG.',
+    'ai-busy': 'AI помощникът е натоварен в момента. Опитай пак след минута.',
+    'ai-offline': 'Няма връзка с AI помощника. Провери интернета.',
+    'ai-failed': 'AI помощникът не успя да отговори този път. Опитай пак.',
   },
   pf: {
     yourName: 'Твоето име',
@@ -560,6 +601,38 @@ const bg: Dict = {
       email: 'elena@example.com', field: 'transport',
     },
   ],
+  ai: {
+    privacy: 'Това, което пишеш тук, се изпраща към Google Gemini, за да се напише текстът.',
+    working: 'Пиша…',
+    thinking: 'Мисля…',
+    retry: 'Опитай пак',
+    undo: 'Върни',
+    bio: {
+      open: 'Напиши го с AI',
+      notesLabel: 'Разкажи ми с няколко думи',
+      notesPlaceholder: 'Сервитьор съм от 5 години, обичам хората и натоварените вечери',
+      write: 'Напиши представянето',
+      use: 'Избери',
+      tones: { formal: 'Сериозен', warm: 'Топъл', short: 'Кратък' },
+      used: 'Представянето е добавено',
+    },
+    highlight: {
+      open: 'Помогни ми с AI',
+      intro: 'Отговори каквото можеш. Пропусни това, което не знаеш.',
+      write: 'Напиши постижението',
+      done: 'Постижението е написано',
+    },
+    skills: {
+      open: 'Предложи умения от отговорите ми',
+      title: 'От това, което написа',
+      addAll: 'Добави всички',
+      none: 'Още няма нови умения в отговорите ти. Първо добави повече за работата си.',
+    },
+    polish: {
+      button: 'Изглади текста',
+      done: 'Текстът е изгладен',
+    },
+  },
 };
 
 export const DICTS: Record<Lang, Dict> = { en, bg };

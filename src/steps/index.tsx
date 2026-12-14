@@ -9,7 +9,9 @@ import {
   GENERAL_SKILLS, PROFESSIONS, allRoles, fieldOfRole, framingOf, popularRoles, professionById,
 } from '../data/professions';
 import { LANGS, useT, usePortfolioLang, type Dict } from '../i18n';
+import { AreaWithPolish, BioHelper, HighlightHelper, SkillSuggest } from '../ai/AiParts';
 import { errorText } from '../lib/actions';
+import { aiEnabled } from '../lib/ai';
 import { emptyEducation, emptyExperience, emptyProject, firstName } from '../lib/data';
 import { resizeImage } from '../lib/files';
 import { usePortfolio } from '../store';
@@ -185,14 +187,27 @@ function AboutStep() {
           )}
         </div>
       </div>
-      <Area
-        {...t.bio}
-        placeholder={professionById(field)?.bio[lang] ?? t.bio.placeholder}
-        soft={320}
-        autoFocus
-        value={about}
-        onValue={(v) => setProfile({ about: v })}
-      />
+      {aiEnabled ? (
+        <AreaWithPolish
+          kind="bio"
+          {...t.bio}
+          placeholder={professionById(field)?.bio[lang] ?? t.bio.placeholder}
+          soft={320}
+          autoFocus
+          value={about}
+          onValue={(v) => setProfile({ about: v })}
+        />
+      ) : (
+        <Area
+          {...t.bio}
+          placeholder={professionById(field)?.bio[lang] ?? t.bio.placeholder}
+          soft={320}
+          autoFocus
+          value={about}
+          onValue={(v) => setProfile({ about: v })}
+        />
+      )}
+      {aiEnabled && <BioHelper />}
     </div>
   );
 }
@@ -268,6 +283,7 @@ function SkillsStep() {
           </AnimatePresence>
         </div>
       )}
+      {aiEnabled && <SkillSuggest />}
       <Chips items={suggestions} onPick={(s) => { add(s); input.current?.focus(); }} label={t.popular} plus />
     </>
   );
@@ -383,7 +399,9 @@ function ListStep({ name }: { name: ListName }) {
                 const onValue = (v: string) => updateItem(config.key, item.id, { [f.key]: v });
                 return f.area ? (
                   <div key={f.key} className="span-2">
-                    <Area {...text} value={item[f.key] ?? ''} onValue={onValue} />
+                    {aiEnabled
+                      ? <AreaWithPolish kind="description" {...text} value={item[f.key] ?? ''} onValue={onValue} />
+                      : <Area {...text} value={item[f.key] ?? ''} onValue={onValue} />}
                   </div>
                 ) : (
                   <Field key={f.key} className={f.wide ? 'span-2' : ''} {...text}
@@ -391,6 +409,7 @@ function ListStep({ name }: { name: ListName }) {
                     value={item[f.key] ?? ''} onValue={onValue} />
                 );
               })}
+              {aiEnabled && name === 'projects' && framingOf(field) === 'highlights' && <HighlightHelper itemId={item.id} />}
             </div>
           </motion.fieldset>
         ))}

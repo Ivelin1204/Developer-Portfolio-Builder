@@ -25,6 +25,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+        env:
+          # Address of the AI helper (Cloudflare Worker). Set it under
+          # Settings > Secrets and variables > Actions > Variables > AI_URL.
+          # Left empty, the site builds without the AI buttons.
+          VITE_AI_URL: ${{ vars.AI_URL }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
