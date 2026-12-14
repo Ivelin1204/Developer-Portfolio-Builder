@@ -37,6 +37,7 @@ const en = {
   logo: { name: 'Portfolio Builder', home: 'Portfolio Builder, back to start' },
   welcome: {
     title: 'Answer nine questions. Get a portfolio.',
+    leadShort: 'Answer, and watch your portfolio build itself. Works for any job, with a PDF CV at the end.',
     lead: 'Type your answers and watch your portfolio build itself next to them. It works for any job, from waiter to developer. When you are done, download it as a one-page PDF CV. No account, and nothing leaves your browser.',
     start: 'Start building',
     continueAs: (name: string) => `Continue as ${name}`,
@@ -310,6 +311,7 @@ const bg: Dict = {
   logo: { name: 'Portfolio Builder', home: 'Portfolio Builder, към началото' },
   welcome: {
     title: 'Девет въпроса. Готово портфолио.',
+    leadShort: 'Отговаряш и портфолиото ти се сглобява само. За всяка професия, с CV в PDF накрая.',
     lead: 'Пиши отговорите си и гледай как портфолиото ти се сглобява до тях. Става за всяка професия, от сервитьор до програмист. Накрая го свали като CV на една страница в PDF. Без регистрация, и нищо не напуска браузъра ти.',
     start: 'Започни',
     continueAs: (name: string) => `Продължи като ${name}`,

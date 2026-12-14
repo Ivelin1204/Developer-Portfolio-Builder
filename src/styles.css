@@ -206,6 +206,7 @@ img { max-width: 100%; }
   max-width: 10.5em; /* em, not ch: ch depends on which font subset has loaded */
 }
 .welcome-lead { margin: 28px 0 0; font-size: 1.2rem; line-height: 1.55; max-width: 44ch; color: #3E3A55; }
+.lead-short { display: none; }
 .welcome-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 36px; }
 
 .demo {
@@ -728,6 +729,9 @@ img { max-width: 100%; }
   .stage-tools .segmented button { padding: 7px 10px; }
   .welcome-top .btn { padding: 8px 12px; }
   .hide-narrow { display: none; }
+  .lead-long { display: none; }
+  .lead-short { display: inline; }
+  .welcome-lead { margin-top: 20px; font-size: 1.1rem; }
   .top-actions { gap: 4px; }
   .lang-switch button { min-width: 32px; padding: 5px 6px; }
   .progress-count { display: none; }

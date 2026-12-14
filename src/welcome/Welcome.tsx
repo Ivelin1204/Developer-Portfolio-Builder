@@ -108,7 +108,8 @@ export function Welcome() {
             play={play}
           />
           <motion.p className="welcome-lead" {...rise(0.55)}>
-            {t.lead}
+            <span className="lead-long">{t.lead}</span>
+            <span className="lead-short">{t.leadShort}</span>
           </motion.p>
           <motion.div className="welcome-cta" {...rise(0.68)}>
             {saved ? (
