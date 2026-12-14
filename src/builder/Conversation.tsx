@@ -107,7 +107,8 @@ export function Conversation() {
                 </motion.section>
               );
             }
-            const summary = s.summary(data, t);
+            // A step left empty with its own skip answer ("I'm just starting out") shows that answer.
+            const summary = s.summary(data, t) ?? s.skipLabel?.(t) ?? null;
             return (
               <motion.button
                 layout="position"
