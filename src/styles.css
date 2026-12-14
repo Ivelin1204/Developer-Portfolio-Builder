@@ -724,8 +724,18 @@ img { max-width: 100%; }
   .item-grid { grid-template-columns: 1fr; }
   .span-2 { grid-column: auto; }
   .field-big input { font-size: 1.2rem; padding: 16px 18px; }
-  .template-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  .template-card > span:last-child { display: none; }
+  /* Three cards side by side are too narrow for the names on a phone: stack them as rows */
+  .template-cards { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .template-card {
+    grid-template-columns: 76px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    column-gap: 14px;
+    align-items: center;
+    padding: 10px;
+  }
+  .template-card .thumb { grid-row: span 2; padding: 6px; gap: 3px; }
+  .template-card strong { margin-top: 0; align-self: end; }
+  .template-card > span:last-child { align-self: start; }
   .stage-tools .segmented button { padding: 7px 10px; }
   .welcome-top .btn { padding: 8px 12px; }
   .hide-narrow { display: none; }
