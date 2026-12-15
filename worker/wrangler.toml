@@ -2,6 +2,12 @@ name = "portfolio-builder-ai"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
 compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+preview_urls = false
+
+# Keep request logs (Cloudflare dashboard → Observability) to see why a call failed.
+[observability]
+enabled = true
 
 [vars]
 # Sites allowed to call the helper (comma-separated, no trailing slash)

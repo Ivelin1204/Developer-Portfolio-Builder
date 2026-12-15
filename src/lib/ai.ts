@@ -29,9 +29,11 @@ export async function askAI<T>(task: AiTask, input: Record<string, unknown>, lan
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ task, lang, input }),
+      signal: AbortSignal.timeout(45_000),
     });
-  } catch {
-    throw new Error('ai-offline');
+  } catch (err) {
+    // A request that ran out of time means the model is overloaded, not that we are offline.
+    throw new Error((err as Error)?.name === 'TimeoutError' ? 'ai-busy' : 'ai-offline');
   }
   if (res.status === 429 || res.status === 503) throw new Error('ai-busy');
   if (!res.ok) throw new Error('ai-failed');

@@ -131,8 +131,9 @@ export async function handle(request: Request, env: Env, generate: Generate): Pr
       return json(JSON.parse(text), 200, cors);
     } catch (err) {
       const status = (err as { status?: number }).status ?? 0;
+      console.error(JSON.stringify({ model, status, error: String((err as Error)?.message ?? err).slice(0, 300) }));
       lastStatus = status === 429 ? 429 : 502;
-      if (![404, 429, 500, 503].includes(status)) break; // e.g. a bad reply: another model will not help
+      if (![404, 429, 500, 503, 504].includes(status)) break; // e.g. a bad reply: another model will not help
     }
   }
   return json({ error: lastStatus === 429 ? 'busy' : 'ai-failed' }, lastStatus === 429 ? 503 : 502, cors);
